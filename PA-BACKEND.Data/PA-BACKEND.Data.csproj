@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>PA_BACKEND.Data</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PA-BACKEND.DTOs\PA-BACKEND.DTOs.csproj" />
+    <ProjectReference Include="..\PA-BACKEND.Model\PA-BACKEND.Model.csproj" />
+  </ItemGroup>
+
+</Project>
