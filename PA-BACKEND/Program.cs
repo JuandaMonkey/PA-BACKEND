@@ -1,23 +1,59 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// add services to the container
 
-// Forzar carga de variables de entorno del launchSettings.json
+// forzar carga de variables de entorno del launchSettings.json
 var launchSettings = builder.Configuration.AddJsonFile("Properties/launchSettings.json", optional: true, reloadOnChange: true);
 builder.Configuration.AddEnvironmentVariables();
 
-// CORS configuration
+builder.Services.AddControllers();
+
+// cors configuration - restringir en producción
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
+        if (isDevelopment)
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
+        else
+        {
+            // configuración más restrictiva para producción
+            policy.WithOrigins("https://tudominio.com") // reemplazar con dominios permitidos
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .AllowCredentials();
+        }
     });
 });
 
-// Add Authentication and Authorization
+// middleware personalizado para manejar errores de validación de modelo
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context.ModelState.Values
+            .SelectMany(v => v.Errors)
+            .Select(e => e.ErrorMessage)
+            .ToList();
+
+        var response = new PA_BACKEND.DTOs.Common.ResponseAPIDTO<object>
+        {
+            Success = false,
+            Data = new object(),
+            Message = errors.Count > 0 ? string.Join("; ", errors) : PA_BACKEND.DTOs.Common.SecureMessages.ValidationError,
+            ErrorCode = PA_BACKEND.DTOs.Common.ErrorCodes.ValidationError
+        };
+
+        return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(response);
+    };
+});
+
+// add authentication and authorization con validaciones estrictas
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer("Bearer", options =>
     {
@@ -26,6 +62,8 @@ builder.Services.AddAuthentication("Bearer")
             ValidateAudience = true,
             ValidateIssuer = true,
             ValidateIssuerSigningKey = true,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero, // sin skew para mayor seguridad
             IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
                 System.Text.Encoding.UTF8.GetBytes(builder.Configuration["JWT_SECRET"] ?? throw new InvalidOperationException("JWT_SECRET no configurado"))),
             ValidIssuer = "PA-BACKEND",
@@ -35,7 +73,7 @@ builder.Services.AddAuthentication("Bearer")
 
 builder.Services.AddAuthorization();
 
-// Dependency Injection - Repositories
+// dependency injection - repositories
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.IAuthRepository, PA_BACKEND.Data.Repositories.AuthRepository>();
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.ITokenRepository, PA_BACKEND.Data.Repositories.TokenRepository>();
 
@@ -46,7 +84,6 @@ builder.Services.AddSingleton<PA_BACKEND.Data.PostgreSQLConfiguration>(provider 
     return new PA_BACKEND.Data.PostgreSQLConfiguration(configuration, logger);
 });
 
-builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -95,6 +132,26 @@ if (app.Environment.IsDevelopment())
         c.RoutePrefix = "swagger";
     });
 }
+
+// middleware global para manejo de excepciones
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        context.Response.StatusCode = 500;
+        context.Response.ContentType = "application/json";
+        
+        var response = new PA_BACKEND.DTOs.Common.ResponseAPIDTO<object>
+        {
+            Success = false,
+            Data = new object(),
+            Message = PA_BACKEND.DTOs.Common.SecureMessages.InternalServerError,
+            ErrorCode = PA_BACKEND.DTOs.Common.ErrorCodes.InternalError
+        };
+
+        await context.Response.WriteAsJsonAsync(response);
+    });
+});
 
 // Use CORS
 app.UseCors("AllowAll");

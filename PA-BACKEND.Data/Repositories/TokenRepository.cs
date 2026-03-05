@@ -7,20 +7,22 @@ using Microsoft.IdentityModel.Tokens;
 using System.Threading;
 // interfaces
 using PA_BACKEND.Data.Interface;
+using PA_BACKEND.DTOs.Common;
 
 namespace PA_BACKEND.Data.Repositories
 {
     public class TokenRepository : ITokenRepository
     {
         private readonly IConfiguration _config;
+        private readonly bool _isDevelopment;
 
         public TokenRepository(IConfiguration config)
         {
             _config = config;
+            _isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
         }
 
         #region generar access token
-        // método para generar un token de acceso
         public string GenerateAccessToken(int userId, string roleName)
         {
             return GenerateAccessToken(userId, roleName, Guid.NewGuid().ToString());
@@ -28,45 +30,50 @@ namespace PA_BACKEND.Data.Repositories
 
         public string GenerateAccessToken(int userId, string roleName, string tokenId)
         {
-            // validar configuración JWT antes de generar token
+            // validar configuración jwt antes de generar token
             ValidateJwtConfiguration();
 
-            // creación de claims para el token con mayor entropía
+            // validación de parámetros críticos
+            if (userId <= 0)
+                throw new ArgumentException("ID de usuario inválido");
+            
+            if (string.IsNullOrWhiteSpace(roleName))
+                throw new ArgumentException("Nombre de rol inválido");
+
+            if (string.IsNullOrWhiteSpace(tokenId))
+                throw new ArgumentException("Token ID inválido");
+
+            // creación de claims para el token
             var claims = new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim(ClaimTypes.Role, roleName),
                 new Claim(JwtRegisteredClaimNames.Jti, tokenId),
-                new Claim("iat", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString())
-                // Temporalmente comentados para debugging
-                // new Claim("nonce", GenerateNonce()),
-                // new Claim("sid", GenerateSessionId())
+                new Claim(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString())
             };
 
             // generación de la clave de seguridad y las credenciales de firma
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["JWT_SECRET"] ?? throw new InvalidOperationException("No se pudo obtener acceso.")));
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["JWT_SECRET"] ?? throw new InvalidOperationException("JWT_SECRET no configurado")));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             
-            // creación del token JWT con tiempo de emisión preciso
+            // creación del token jwt con tiempo de expiración corto para mayor seguridad
             var token = new JwtSecurityToken(
                 issuer: "PA-BACKEND",
                 audience: "PA-BACKEND-Users",
                 claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(20),
-                notBefore: DateTime.UtcNow.AddMilliseconds(-1),
+                expires: DateTime.UtcNow.AddMinutes(20), // tiempo de expiración corto
+                notBefore: DateTime.UtcNow,
                 signingCredentials: creds
             );
 
-            // retorno del token como string
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
         #endregion
 
         #region generar refresh token
-        // método para generar refresh token
         public string GenerateRefreshToken()
         {
-            // generar tokenId público (UUID)
+            // generar tokenId público (uuid)
             var tokenId = Guid.NewGuid().ToString();
             
             // generar randomValue seguro (32 bytes = 64 caracteres hex)
@@ -79,61 +86,34 @@ namespace PA_BACKEND.Data.Repositories
             return $"{tokenId}.{randomValue}";
         }
 
-        // método para extraer tokenId del refresh token
         public string ExtractTokenId(string refreshToken)
         {
+            if (string.IsNullOrWhiteSpace(refreshToken))
+                return string.Empty;
+            
             var parts = refreshToken.Split('.');
             return parts.Length >= 2 ? parts[0] : string.Empty;
         }
 
-        // método para extraer randomValue del refresh token
         public string ExtractRandomValue(string refreshToken)
         {
+            if (string.IsNullOrWhiteSpace(refreshToken))
+                return string.Empty;
+            
             var parts = refreshToken.Split('.');
             return parts.Length >= 2 ? parts[1] : string.Empty;
         }
         #endregion
 
-        #region generar nonce
-        // método para generar nonce
-        private string GenerateNonce()
-        {
-            var nonceBytes = new byte[32]; // aumentado a 32 bytes para mayor seguridad
-            using var rng = RandomNumberGenerator.Create();
-            rng.GetBytes(nonceBytes);
-            return Convert.ToHexString(nonceBytes).ToLower();
-        }
-        #endregion
-
-        #region generar session id
-        // método para generar ID de sesión único con entropía adicional
-        private string GenerateSessionId()
-        {
-            var sessionIdBytes = new byte[16]; // aumentado a 16 bytes
-            using var rng = RandomNumberGenerator.Create();
-            rng.GetBytes(sessionIdBytes);
-            
-            // combinar timestamp, contador y random bytes para máxima entropía
-            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            var counter = Interlocked.Increment(ref _sessionCounter);
-            
-            return $"{timestamp:x}-{counter:x}-{Convert.ToHexString(sessionIdBytes).ToLower()}";
-        }
-        #endregion
-
-        // contador atómico para evitar colisiones
-        private static long _sessionCounter = 0;
-
         #region validar configuración jwt
-        // método para validar la configuración JWT
         private void ValidateJwtConfiguration()
         {
-            if (string.IsNullOrWhiteSpace(_config["JWT_SECRET"]))
-                throw new InvalidOperationException("JWT Secret no configurada");
+            var jwtSecret = _config["JWT_SECRET"];
+            if (string.IsNullOrWhiteSpace(jwtSecret))
+                throw new InvalidOperationException("JWT_SECRET no configurado");
             
-            var key = _config["JWT_SECRET"];
-            if (key.Length < 32) // mínimo 256 bits
-                throw new InvalidOperationException("JWT Secret debe tener al menos 32 caracteres");
+            if (jwtSecret.Length < 32) // mínimo 256 bits
+                throw new InvalidOperationException("JWT_SECRET debe tener al menos 32 caracteres");
         }
         #endregion
     }

@@ -2,8 +2,10 @@ namespace PA_BACKEND.Data.Interface
 {
     public interface ITokenRepository
     {
-        // método para generar un token de acceso con el nombre del rol
+        // para generar token con tokenId automático
         string GenerateAccessToken(int userId, string roleName);
+        
+        // para generar token con tokenId específico (vinculado a refresh token)
         string GenerateAccessToken(int userId, string roleName, string tokenId);
 
         // método para generar refresh token

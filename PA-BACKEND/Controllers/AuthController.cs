@@ -26,20 +26,33 @@ namespace PA_BACKEND.Controllers
             try
             {
                 var result = await _authRepository.RegisterUserAsync(registerUserDTO);
-                return Ok(ResponseAPIHelper.SuccessResult(result));
+                return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.RegistrationSuccess));
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
+                return BadRequest(ResponseAPIHelper.Fail(ex.Message, ErrorCodes.ValidationError));
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
+                return BadRequest(ResponseAPIHelper.Fail(SecureMessages.UserAlreadyExists, ErrorCodes.UserExists));
             }
             catch (Exception)
             {
-                return StatusCode(500, ResponseAPIHelper.Fail("Error al procesar el registro. Por favor, intente nuevamente."));
+                return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
             }
+        }
+        #endregion
+
+        #region probar autorizacion por roles (admin)
+        [HttpPost("test-admin")]
+        [Authorize(Roles = "ADMIN")]
+        public IActionResult TestAdmin()
+        {
+            return Ok(new
+            {
+                exito = true,
+                mensaje = "acceso permitido para rol admin"
+            });
         }
         #endregion
 
@@ -49,26 +62,23 @@ namespace PA_BACKEND.Controllers
         {
             try
             {
-                // Log temporal para debugging
-                Console.WriteLine($"Login attempt for email: {requestLoginDTO?.Email}");
+                if (requestLoginDTO == null)
+                    return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidCredentials, ErrorCodes.ValidationError));
                 
-                var result = await _authRepository.LoginUserAsync(requestLoginDTO!);
-                return Ok(ResponseAPIHelper.SuccessResult(result));
+                var result = await _authRepository.LoginUserAsync(requestLoginDTO);
+                return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.LoginSuccess));
             }
             catch (ArgumentException ex)
             {
-                Console.WriteLine($"ArgumentException: {ex.Message}");
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
+                return BadRequest(ResponseAPIHelper.Fail(ex.Message, ErrorCodes.ValidationError));
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                Console.WriteLine($"InvalidOperationException: {ex.Message}");
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
+                return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidCredentials, ErrorCodes.AuthenticationFailed));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"General Exception: {ex.Message}");
-                return StatusCode(500, ResponseAPIHelper.Fail("Error al procesar el inicio de sesión. Por favor, intente nuevamente."));
+                return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
             }
         }
         #endregion
@@ -79,25 +89,28 @@ namespace PA_BACKEND.Controllers
         {
             try
             {
+                if (requestRefreshTokenDTO?.RefreshToken == null)
+                    return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.ValidationError));
+                
                 var result = await _authRepository.RefreshTokenAsync(requestRefreshTokenDTO.RefreshToken);
-                return Ok(ResponseAPIHelper.SuccessResult(result));
+                return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.RefreshSuccess));
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
+                return BadRequest(ResponseAPIHelper.Fail(ex.Message, ErrorCodes.ValidationError));
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
+                return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.TokenInvalid));
             }
             catch (Exception)
             {
-                return StatusCode(500, ResponseAPIHelper.Fail("Error al refrescar credenciales. Por favor, inicie sesión nuevamente."));
+                return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
             }
         }
         #endregion
 
-        #region logout
+        #region cerrar sesión en todos los dispositivos
         [HttpPost("logout-all")]
         [Authorize]
         public async Task<IActionResult> LogoutAllDevices()
@@ -108,26 +121,20 @@ namespace PA_BACKEND.Controllers
                 
                 if (userIdClaim == null || !int.TryParse(userIdClaim.Value ?? "", out var userId))
                 {
-                    return Unauthorized(ResponseAPIHelper.Fail("Token inválido o expirado", "INVALID_TOKEN"));
+                    return Unauthorized(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.TokenInvalid));
                 }
 
                 await _authRepository.RevokeAllUserSessionsAsync(userId);
-                return Ok(ResponseAPIHelper.Success("Sesión cerrada en todos los dispositivos exitosamente"));
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
+                return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevokedAll));
             }
             catch (Exception)
             {
-                return StatusCode(500, ResponseAPIHelper.Fail("Error al cerrar sesiones. Por favor, intente nuevamente."));
+                return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
             }
         }
+        #endregion
 
+        #region cerrar sesión en este dispositivo
         [HttpPost("logout")]
         [Authorize]
         public async Task<IActionResult> Logout()
@@ -135,23 +142,18 @@ namespace PA_BACKEND.Controllers
             try
             {
                 var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
-                if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out var userId))
-                    return Unauthorized(ResponseAPIHelper.Fail("Token inválido o expirado", "INVALID_TOKEN"));
+                
+                if (userIdClaim == null || !int.TryParse(userIdClaim.Value ?? "", out var userId))
+                {
+                    return Unauthorized(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.TokenInvalid));
+                }
 
                 await _authRepository.RevokeAllUserSessionsAsync(userId);
-                return Ok(ResponseAPIHelper.Success("Sesión cerrada exitosamente"));
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message));
+                return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevoked));
             }
             catch (Exception)
             {
-                return StatusCode(500, ResponseAPIHelper.Fail("Error al cerrar sesión. Por favor, intente nuevamente."));
+                return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
             }
         }
         #endregion
