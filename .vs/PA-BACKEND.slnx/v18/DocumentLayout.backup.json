@@ -1,12 +1,88 @@
 {
   "Version": 1,
-  "WorkspaceRootPath": "C:\\PA\\PA-BACKEND\\PA-BACKEND\\",
-  "Documents": [],
+  "WorkspaceRootPath": "C:\\PA\\PA-BACKEND\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationHandlers\\RoleHandler.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationHandlers\\RoleHandler.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationPolicyProviders\\AuthorizationPolicyProvider.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationPolicyProviders\\AuthorizationPolicyProvider.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationRequeriments\\RoleRequirement.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationRequeriments\\RoleRequirement.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizeAttributes\\RoleAuthorizeAttribute.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizeAttributes\\RoleAuthorizeAttribute.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
       "VerticalTabListWidth": 256,
-      "DocumentGroups": []
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 3,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "RoleAuthorizeAttribute.cs",
+              "DocumentMoniker": "C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizeAttributes\\RoleAuthorizeAttribute.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizeAttributes\\RoleAuthorizeAttribute.cs",
+              "ToolTip": "C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizeAttributes\\RoleAuthorizeAttribute.cs",
+              "RelativeToolTip": "PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizeAttributes\\RoleAuthorizeAttribute.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-05T00:28:05.739Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "RoleRequirement.cs",
+              "DocumentMoniker": "C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationRequeriments\\RoleRequirement.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationRequeriments\\RoleRequirement.cs",
+              "ToolTip": "C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationRequeriments\\RoleRequirement.cs",
+              "RelativeToolTip": "PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationRequeriments\\RoleRequirement.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-05T00:28:03.571Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "AuthorizationPolicyProvider.cs",
+              "DocumentMoniker": "C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationPolicyProviders\\AuthorizationPolicyProvider.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationPolicyProviders\\AuthorizationPolicyProvider.cs",
+              "ToolTip": "C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationPolicyProviders\\AuthorizationPolicyProvider.cs",
+              "RelativeToolTip": "PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationPolicyProviders\\AuthorizationPolicyProvider.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-05T00:28:00.389Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "RoleHandler.cs",
+              "DocumentMoniker": "C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationHandlers\\RoleHandler.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationHandlers\\RoleHandler.cs",
+              "ToolTip": "C:\\PA\\PA-BACKEND\\PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationHandlers\\RoleHandler.cs",
+              "RelativeToolTip": "PA-BACKEND.Data\\AuthorizationPolicies\\AuthorizationHandlers\\RoleHandler.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAQAAABAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-05T00:27:50.328Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
     }
   ]
 }
