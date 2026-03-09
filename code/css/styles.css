@@ -53,7 +53,7 @@ input[type="password"] {
     transition: all 0.3s ease;
 }
 
-input[type="text-row"]{
+input[type="text-row"]{ /* esto permite tener formularios de manera horizontal*/
     width: 100%;
     padding: 10px;
     border-radius: 10px;
@@ -64,7 +64,7 @@ input[type="text-row"]{
     box-sizing: border-box;
 }
 
-input[type="number"]{
+input[type="number"]{ /* diseño para ingresar el numero */
     width: 100%;
     padding: 10px;
     border-radius: 10px;
