@@ -29,6 +29,11 @@ h2 {
     margin-bottom: 18px;
 }
 
+.form-row { /* un diseño medio caotico */ 
+    display: flex;       
+    gap: 15px; 
+}
+
 label {
     display: block;
     margin-bottom: 6px;
@@ -48,12 +53,42 @@ input[type="password"] {
     transition: all 0.3s ease;
 }
 
+input[type="text-row"]{
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+input[type="number"]{
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.obligatorio {
+    color: red;
+    margin-left: 4px; /* Un pequeño espacio para que no esté pegado al texto */
+    font-weight: bold;
+}
+
 input:focus {
     border-color: #60a5fa;
     outline: none;
     box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
     background-color: #ffffff;
 }
+
+/* BOTON MASCOTA*/
 
 button {
     width: 100%;

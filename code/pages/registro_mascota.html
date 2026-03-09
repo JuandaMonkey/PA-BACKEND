@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ES-es">
+    <head>
+    <meta charset="UTF-8">    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agregar Mascota</title>
+
+    <link rel="stylesheet" href="../css/styles.css">
+
+    </head>
+
+    <body>
+        <div class="container">
+            <h2>Agregar Masocota</h2>
+
+            <form id="registroMascotaForm">
+                
+                <div class="form-group">
+                    <label for="nombre">Nombre Mascota <span class="obligatorio">*</span></label>
+                    <input type="text" id="nombre" maxlength="30" required>
+                    <div class="error" id="nombreError"></div>
+                </div>
+                
+                    <div class="form-row">
+
+                        <div class="form-group">
+                            <label for="nombre">Peso (kg) <span class="obligatorio">*</span></label>
+                            <input type="number" id="nombre" maxlength="30" required>
+                            <div class="error" id="nombreError"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="nombre">Edad <span class="obligatorio">*</span></label>
+                            <input type="number" id="nombre" maxlength="30" required>
+                            <div class="error" id="nombreError"></div>
+                        </div>
+
+                    </div>
+
+                <div class="form-group">
+                    <label for="nombre">Enfermedades</label>
+                    <input type="text" id="nombre" maxlength="50" required>
+                    <div class="error" id="nombreError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="nombre">Estado de salud <span class="obligatorio">*</span></label>
+                    <input type="text" id="nombre" maxlength="20" required>
+                    <div class="error" id="nombreError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="nombre">Imágenes actuales <span class="obligatorio">*</span></label>
+                    <button type="submit-pet">Subir Imagen</button>
+                </div>
+
+                <div class="form-group">
+                    <label for="nombre">Sobre mi <span class="obligatorio">*</span></label>
+                    <input type="text" id="nombre" maxlength="200" required>
+                    <div class="error" id="nombreError"></div>
+                </div>
+
+                <button type="submit">Registrar Mascota</button>
+            </form>
+
+        </div>
+    </body>
+
+</html>
