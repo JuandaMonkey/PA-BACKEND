@@ -10,6 +10,7 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "8.0.8",
           "Microsoft.AspNetCore.OpenApi": "8.0.8",
+          "Microsoft.Extensions.Configuration": "9.0.0",
           "PA-BACKEND.DTOs": "1.0.0",
           "PA-BACKEND.Data": "1.0.0",
           "PA-BACKEND.Model": "1.0.0",
@@ -213,14 +214,14 @@
           }
         }
       },
-      "Npgsql/8.0.0": {
+      "Npgsql/8.0.5": {
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "8.0.1"
         },
         "runtime": {
           "lib/net8.0/Npgsql.dll": {
-            "assemblyVersion": "8.0.0.0",
-            "fileVersion": "8.0.0.0"
+            "assemblyVersion": "8.0.5.0",
+            "fileVersion": "8.0.5.0"
           }
         }
       },
@@ -279,7 +280,7 @@
           "Dapper": "2.1.15",
           "Microsoft.AspNetCore.Authorization": "8.0.8",
           "Microsoft.Extensions.Configuration": "9.0.0",
-          "Npgsql": "8.0.0",
+          "Npgsql": "8.0.5",
           "PA-BACKEND.DTOs": "1.0.0",
           "PA-BACKEND.Model": "1.0.0",
           "System.IdentityModel.Tokens.Jwt": "7.1.2"
@@ -293,6 +294,7 @@
       },
       "PA-BACKEND.DTOs/1.0.0": {
         "dependencies": {
+          "Microsoft.Extensions.Configuration": "9.0.0",
           "PA-BACKEND.Model": "1.0.0"
         },
         "runtime": {
@@ -451,12 +453,12 @@
       "path": "microsoft.openapi/1.4.3",
       "hashPath": "microsoft.openapi.1.4.3.nupkg.sha512"
     },
-    "Npgsql/8.0.0": {
+    "Npgsql/8.0.5": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-Qiz74U+O7Mv4knrsXgKVYGJjgwoziK+aMFZqz7PtKR3vyGIhZA0tnW6HoUnL3X+YqtmVuhmoKkN8LDWEHMxPbw==",
-      "path": "npgsql/8.0.0",
-      "hashPath": "npgsql.8.0.0.nupkg.sha512"
+      "sha512": "sha512-zRG5V8cyeZLpzJlKzFKjEwkRMYIYnHWJvEor2lWXeccS2E1G2nIWYYhnukB51iz5XsWSVEtqg3AxTWM0QJ6vfg==",
+      "path": "npgsql/8.0.5",
+      "hashPath": "npgsql.8.0.5.nupkg.sha512"
     },
     "Swashbuckle.AspNetCore/6.5.0": {
       "type": "package",
