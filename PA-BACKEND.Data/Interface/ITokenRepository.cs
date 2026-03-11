@@ -16,5 +16,11 @@ namespace PA_BACKEND.Data.Interface
 
         // método para extraer randomValue del refresh token
         string ExtractRandomValue(string refreshToken);
+
+        // método para extraer JTI del access token
+        string ExtractJti(string accessToken);
+
+        // método para extraer expiración del access token
+        DateTime ExtractExpiration(string accessToken);
     }
 }

@@ -6,8 +6,6 @@
       "launchUrl": "swagger",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "JWT_SECRET": "V8}R64=%}X;4n)0Rdc>{X&.=Uc@f&tFz/R!.;yM.G6H=jia7T#",
-        "RT_SECRET": "V8}R64=%}X;4n)0Rdc>{X&.=Uc@f&tFz/R!.;yM.G6H=jia7T#",
         "CONNECTION_STRING": "Server=ep-dawn-poetry-aiqbs5p0-pooler.c-4.us-east-1.aws.neon.tech;Port=5432;Database=pa;User Id=neondb_owner;Password=npg_qj3YvurXe6LQ;Ssl Mode=Require;"
       },
       "dotnetRunMessages": true,
@@ -19,8 +17,6 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "CONNECTION_STRING": "Server=ep-dawn-poetry-aiqbs5p0-pooler.c-4.us-east-1.aws.neon.tech;Port=5432;Database=neondb;User Id=neondb_owner;Password=npg_qj3YvurXe6LQ;Ssl Mode=Require;",
-        "JWT_SECRET": "V8}R64=%}X;4n)0Rdc>{X&.=Uc@f&tFz/R!.;yM.G6H=jia7T#",
-        "RT_SECRET": "V8}R64=%}X;4n)0Rdc>{X&.=Uc@f&tFz/R!.;yM.G6H=jia7T#",
         "ALLOWED_ORIGIN": "http://localhost:5163"
       }
     },

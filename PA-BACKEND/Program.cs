@@ -1,3 +1,5 @@
+using PA_BACKEND.Middleware;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // add services to the container
@@ -65,9 +67,11 @@ builder.Services.AddAuthentication("Bearer")
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero, // sin skew para mayor seguridad
             IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
-                System.Text.Encoding.UTF8.GetBytes(builder.Configuration["JWT_SECRET"] ?? throw new InvalidOperationException("JWT_SECRET no configurado"))),
-            ValidIssuer = "PA-BACKEND",
-            ValidAudience = "PA-BACKEND-Users"
+                System.Text.Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key not configured"))),
+            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer not configured"),
+            ValidAudience = builder.Configuration["Jwt:Audience"] ?? throw new InvalidOperationException("JWT Audience not configured"),
+            // Mapear el claim de rol para que [Authorize(Roles = "X")] funcione
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role
         };
     });
 
@@ -78,11 +82,8 @@ builder.Services.AddScoped<PA_BACKEND.Data.Interface.IAuthRepository, PA_BACKEND
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.ITokenRepository, PA_BACKEND.Data.Repositories.TokenRepository>();
 
 // Database Configuration
-builder.Services.AddSingleton<PA_BACKEND.Data.PostgreSQLConfiguration>(provider => {
-    var configuration = provider.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
-    var logger = provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PA_BACKEND.Data.PostgreSQLConfiguration>>();
-    return new PA_BACKEND.Data.PostgreSQLConfiguration(configuration, logger);
-});
+builder.Services.AddSingleton<PA_BACKEND.Data.PostgreSQLConfiguration>();
+builder.Services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(builder.Configuration);
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -155,6 +156,9 @@ app.UseExceptionHandler(errorApp =>
 
 // Use CORS
 app.UseCors("AllowAll");
+
+// Fix Authorization headers (agrega Bearer si falta)
+app.UseAuthorizationHeaderFix();
 
 // app.UseHttpsRedirection();
 

@@ -5,44 +5,58 @@ namespace PA_BACKEND.DTOs.Auth
 {
     public class RequestLoginDTO : IValidatableObject
     {
-        // correo electrónico del usuario   
+        private string _email = string.Empty;
+
         [Required(ErrorMessage = "El correo es obligatorio.")]
         [EmailAddress(ErrorMessage = "El formato del correo no es válido.")]
-        public required string Email { get; set; }
+        public required string Email
+        {
+            get => _email;
+            set => _email = value?.Trim().ToLowerInvariant() ?? string.Empty;
+        }
 
-        // contraseña del usuario
         [Required(ErrorMessage = "La contraseña es obligatoria.")]
         public required string Password { get; set; }
 
-        // método para validar los datos de entrada
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
-            // lista para almacenar los resultados de validación
             var results = new List<ValidationResult>();
-            
-            // longitud mínima 8, maxima 25 caracteres
+
             if (Password.Length < 8 || Password.Length > 25)
-                results.Add(new ValidationResult("La contraseña debe tener entre 8 y 25 caracteres.", new[] { nameof(Password) }));
+                results.Add(new ValidationResult(
+                    "La contraseña debe tener entre 8 y 25 caracteres.",
+                    new[] { nameof(Password) }));
 
-            // sin espacios
             if (Password.Contains(" "))
-                results.Add(new ValidationResult("La contraseña no debe contener espacios.", new[] { nameof(Password) }));
+                results.Add(new ValidationResult(
+                    "La contraseña no debe contener espacios.",
+                    new[] { nameof(Password) }));
 
-            // al menos una letra mayúscula, una letra minúscula, un número y un carácter especial
             var hasUpper = new Regex(@"[A-Z]+");
+            var hasLower = new Regex(@"[a-z]+");
             var hasNumber = new Regex(@"[0-9]+");
             var hasSpecial = new Regex(@"[\W_]+");
 
             if (!hasUpper.IsMatch(Password))
-            results.Add(new ValidationResult("La contraseña debe tener al menos una mayúscula.", new[] { nameof(Password) }));
+                results.Add(new ValidationResult(
+                    "La contraseña debe tener al menos una mayúscula.",
+                    new[] { nameof(Password) }));
+
+            if (!hasLower.IsMatch(Password))
+                results.Add(new ValidationResult(
+                    "La contraseña debe tener al menos una minúscula.",
+                    new[] { nameof(Password) }));
 
             if (!hasNumber.IsMatch(Password))
-                results.Add(new ValidationResult("La contraseña debe tener al menos un número.", new[] { nameof(Password) }));
+                results.Add(new ValidationResult(
+                    "La contraseña debe tener al menos un número.",
+                    new[] { nameof(Password) }));
 
             if (!hasSpecial.IsMatch(Password))
-                results.Add(new ValidationResult("La contraseña debe tener al menos un carácter especial.", new[] { nameof(Password) }));
+                results.Add(new ValidationResult(
+                    "La contraseña debe tener al menos un carácter especial.",
+                    new[] { nameof(Password) }));
 
-            // si no se cumplen las reglas, se agregan los errores a la lista de resultados
             return results;
         }
     }

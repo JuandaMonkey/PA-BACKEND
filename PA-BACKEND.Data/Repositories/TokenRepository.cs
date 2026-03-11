@@ -22,12 +22,28 @@ namespace PA_BACKEND.Data.Repositories
             _isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
         }
 
-        #region generar access token
+        #region Configuration Helpers
+        // obtiene la clave JWT desde appsettings
+        private string GetJwtKey() => _config["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key not configured");
+
+        // obtiene el emisor JWT desde appsettings
+        private string GetJwtIssuer() => _config["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer not configured");
+
+        // obtiene la audiencia JWT desde appsettings
+        private string GetJwtAudience() => _config["Jwt:Audience"] ?? throw new InvalidOperationException("JWT Audience not configured");
+
+        // obtiene los minutos de expiración del JWT desde appsettings
+        private int GetJwtExpirationMinutes() => int.Parse(_config["Jwt:ExpirationMinutes"] ?? "60");
+        #endregion
+
+        #region Generate Access Token
         public string GenerateAccessToken(int userId, string roleName)
         {
             return GenerateAccessToken(userId, roleName, Guid.NewGuid().ToString());
         }
+        #endregion
 
+        #region Generate Access Token with Token ID
         public string GenerateAccessToken(int userId, string roleName, string tokenId)
         {
             // validar configuración jwt antes de generar token
@@ -53,15 +69,15 @@ namespace PA_BACKEND.Data.Repositories
             };
 
             // generación de la clave de seguridad y las credenciales de firma
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["JWT_SECRET"] ?? throw new InvalidOperationException("JWT_SECRET no configurado")));
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(GetJwtKey()));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             
-            // creación del token jwt con tiempo de expiración corto para mayor seguridad
+            // creación del token jwt con tiempo de expiración desde appsettings
             var token = new JwtSecurityToken(
-                issuer: "PA-BACKEND",
-                audience: "PA-BACKEND-Users",
+                issuer: GetJwtIssuer(),
+                audience: GetJwtAudience(),
                 claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(20), // tiempo de expiración corto
+                expires: DateTime.UtcNow.AddMinutes(GetJwtExpirationMinutes()),
                 notBefore: DateTime.UtcNow,
                 signingCredentials: creds
             );
@@ -70,7 +86,7 @@ namespace PA_BACKEND.Data.Repositories
         }
         #endregion
 
-        #region generar refresh token
+        #region Generate Refresh Token
         public string GenerateRefreshToken()
         {
             // generar tokenId público (uuid)
@@ -105,15 +121,57 @@ namespace PA_BACKEND.Data.Repositories
         }
         #endregion
 
-        #region validar configuración jwt
+        #region Validate JWT Configuration
         private void ValidateJwtConfiguration()
         {
-            var jwtSecret = _config["JWT_SECRET"];
-            if (string.IsNullOrWhiteSpace(jwtSecret))
-                throw new InvalidOperationException("JWT_SECRET no configurado");
+            var jwtKey = GetJwtKey();
+            if (string.IsNullOrWhiteSpace(jwtKey))
+                throw new InvalidOperationException("JWT Key no configurado");
             
-            if (jwtSecret.Length < 32) // mínimo 256 bits
-                throw new InvalidOperationException("JWT_SECRET debe tener al menos 32 caracteres");
+            if (jwtKey.Length < 32) // mínimo 256 bits
+                throw new InvalidOperationException("JWT Key debe tener al menos 32 caracteres");
+        }
+        #endregion
+
+        #region Extract JWT Information
+        public string ExtractJti(string accessToken)
+        {
+            if (string.IsNullOrWhiteSpace(accessToken))
+                return string.Empty;
+
+            try
+            {
+                var tokenHandler = new JwtSecurityTokenHandler();
+                var jsonToken = tokenHandler.ReadJwtToken(accessToken);
+                return jsonToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Jti)?.Value ?? string.Empty;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        public DateTime ExtractExpiration(string accessToken)
+        {
+            if (string.IsNullOrWhiteSpace(accessToken))
+                return DateTime.MinValue;
+
+            try
+            {
+                var tokenHandler = new JwtSecurityTokenHandler();
+                var jsonToken = tokenHandler.ReadJwtToken(accessToken);
+                var expClaim = jsonToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Exp);
+                
+                if (expClaim == null)
+                    return DateTime.MinValue;
+
+                var exp = long.Parse(expClaim.Value);
+                return DateTimeOffset.FromUnixTimeSeconds(exp).UtcDateTime;
+            }
+            catch
+            {
+                return DateTime.MinValue;
+            }
         }
         #endregion
     }

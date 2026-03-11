@@ -43,19 +43,6 @@ namespace PA_BACKEND.Controllers
         }
         #endregion
 
-        #region probar autorizacion por roles (admin)
-        [HttpPost("test-admin")]
-        [Authorize(Roles = "ADMIN")]
-        public IActionResult TestAdmin()
-        {
-            return Ok(new
-            {
-                exito = true,
-                mensaje = "acceso permitido para rol admin"
-            });
-        }
-        #endregion
-
         #region login usuario
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] RequestLoginDTO requestLoginDTO)
@@ -110,7 +97,32 @@ namespace PA_BACKEND.Controllers
         }
         #endregion
 
-        #region cerrar sesión en todos los dispositivos
+        #region logout usuario
+        [HttpPost("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout([FromBody] LogoutRequestDTO request)
+        {
+            try
+            {
+                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+                
+                if (userIdClaim == null || !int.TryParse(userIdClaim.Value ?? "", out var userId))
+                {
+                    return Unauthorized(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.TokenInvalid));
+                }
+
+                var accessToken = Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
+                await _authRepository.LogoutAsync(userId, accessToken);
+                return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevoked));
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
+            }
+        }
+        #endregion
+
+        #region logout todos los dispositivos
         [HttpPost("logout-all")]
         [Authorize]
         public async Task<IActionResult> LogoutAllDevices()
@@ -126,30 +138,6 @@ namespace PA_BACKEND.Controllers
 
                 await _authRepository.RevokeAllUserSessionsAsync(userId);
                 return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevokedAll));
-            }
-            catch (Exception)
-            {
-                return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
-            }
-        }
-        #endregion
-
-        #region cerrar sesión en este dispositivo
-        [HttpPost("logout")]
-        [Authorize]
-        public async Task<IActionResult> Logout()
-        {
-            try
-            {
-                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
-                
-                if (userIdClaim == null || !int.TryParse(userIdClaim.Value ?? "", out var userId))
-                {
-                    return Unauthorized(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.TokenInvalid));
-                }
-
-                await _authRepository.RevokeAllUserSessionsAsync(userId);
-                return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevoked));
             }
             catch (Exception)
             {

@@ -22,17 +22,27 @@ namespace PA_BACKEND.Data
         {
             _logger = logger;
             
-            // Leer directamente las variables de entorno del launchSettings.json
-            var connectionString = configuration["CONNECTION_STRING"];
+            // Leer desde appsettings.json primero
+            var connectionString = configuration["ConnectionStrings:DefaultConnection"];
             
             if (!string.IsNullOrEmpty(connectionString))
             {
                 _connectionString = connectionString;
-                _logger.LogInformation("Usando CONNECTION_STRING del launchSettings.json: {ConnectionString}", connectionString);
+                _logger.LogInformation("Usando ConnectionStrings:DefaultConnection del appsettings.json: {ConnectionString}", connectionString);
             }
             else
             {
-                throw new InvalidOperationException("No se pudo obtener CONNECTION_STRING del launchSettings.json");
+                // Fallback a variables de entorno si no está en appsettings
+                connectionString = configuration["CONNECTION_STRING"];
+                if (!string.IsNullOrEmpty(connectionString))
+                {
+                    _connectionString = connectionString;
+                    _logger.LogInformation("Usando CONNECTION_STRING del launchSettings.json: {ConnectionString}", connectionString);
+                }
+                else
+                {
+                    throw new InvalidOperationException("No se pudo obtener la cadena de conexión ni de appsettings.json ni de variables de entorno");
+                }
             }
         }
 

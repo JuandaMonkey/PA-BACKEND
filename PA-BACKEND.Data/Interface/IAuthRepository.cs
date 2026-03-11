@@ -15,5 +15,8 @@ namespace PA_BACKEND.Data.Interface
 
         // método para cerrar sesión en todos los dispositivos
         Task RevokeAllUserSessionsAsync(int userId);
+
+        // método para cerrar sesión
+        Task LogoutAsync(int userId, string accessToken);
     }
 }
