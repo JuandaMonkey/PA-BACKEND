@@ -160,6 +160,9 @@ app.UseCors("AllowAll");
 // Fix Authorization headers (agrega Bearer si falta)
 app.UseAuthorizationHeaderFix();
 
+// Validate token blacklist (revoked tokens)
+app.UseTokenBlacklistValidation();
+
 // app.UseHttpsRedirection();
 
 app.UseAuthentication();
