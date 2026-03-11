@@ -20,7 +20,7 @@ namespace PA_BACKEND.Controllers
         }
 
         #region registrar usuario (adoptante)
-        [HttpPost("register")]
+        [HttpPost("register-client")]
         public async Task<IActionResult> Register([FromBody] RegisterUserDTO registerUserDTO)
         {
             try
