@@ -1,12 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "51zv/TcanL0=",
+  "dgSpecHash": "9PutJQv2B90=",
   "success": true,
   "projectFilePath": "C:\\PA\\PA-BACKEND\\PA-BACKEND.DTOs\\PA-BACKEND.DTOs.csproj",
-  "expectedPackageFiles": [
-    "C:\\Users\\USER\\.nuget\\packages\\microsoft.extensions.configuration\\9.0.0\\microsoft.extensions.configuration.9.0.0.nupkg.sha512",
-    "C:\\Users\\USER\\.nuget\\packages\\microsoft.extensions.configuration.abstractions\\9.0.0\\microsoft.extensions.configuration.abstractions.9.0.0.nupkg.sha512",
-    "C:\\Users\\USER\\.nuget\\packages\\microsoft.extensions.primitives\\9.0.0\\microsoft.extensions.primitives.9.0.0.nupkg.sha512"
-  ],
+  "expectedPackageFiles": [],
   "logs": []
 }
