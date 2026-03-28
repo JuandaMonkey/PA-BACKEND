@@ -22,7 +22,7 @@ namespace PA_BACKEND.Middleware
 
         public async Task InvokeAsync(HttpContext context)
         {
-            // Solo verificar endpoints que requieren autorización
+            // solo verificar endpoints que requieren autorización
             var endpoint = context.GetEndpoint();
             if (endpoint == null)
             {
@@ -37,7 +37,7 @@ namespace PA_BACKEND.Middleware
                 return;
             }
 
-            // Extraer token del header
+            // extraer token del header
             var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
             if (string.IsNullOrWhiteSpace(authHeader))
             {
@@ -45,7 +45,7 @@ namespace PA_BACKEND.Middleware
                 return;
             }
 
-            // Remover "Bearer " si existe
+            // remover "Bearer " si existe
             var token = authHeader.Replace("Bearer ", "", StringComparison.OrdinalIgnoreCase);
             
             if (string.IsNullOrWhiteSpace(token))
@@ -56,18 +56,16 @@ namespace PA_BACKEND.Middleware
 
             try
             {
-                // Extraer JTI del token
+                // extraer jti del token
                 var tokenHandler = new JwtSecurityTokenHandler();
                 var jsonToken = tokenHandler.ReadJwtToken(token);
                 var jti = jsonToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Jti)?.Value;
 
                 if (!string.IsNullOrWhiteSpace(jti))
                 {
-                    // Verificar si está en la lista negra
+                    // verificar si está en la lista negra
                     if (await IsTokenBlacklisted(jti))
                     {
-                        _logger.LogWarning("Token revocado detectado - JTI: {JTI}", jti);
-                        
                         context.Response.StatusCode = 401;
                         context.Response.ContentType = "application/json";
                         
@@ -83,10 +81,9 @@ namespace PA_BACKEND.Middleware
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _logger.LogError(ex, "Error verificando lista negra de tokens");
-                // En caso de error, permitimos el paso (fail-safe)
+                // en caso de error, permitimos el paso (fail-safe)
             }
 
             await _next(context);
@@ -106,15 +103,14 @@ namespace PA_BACKEND.Middleware
 
                 return result;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _logger.LogError(ex, "Error consultando lista negra para JTI: {JTI}", jti);
-                return false; // Fail-safe: si hay error, asumimos que no está en lista negra
+                return false; // fail-safe: si hay error, asumimos que no está en lista negra
             }
         }
     }
 
-    // Extension method para registrar el middleware
+    // extension method para registrar el middleware
     public static class TokenBlacklistMiddlewareExtensions
     {
         public static IApplicationBuilder UseTokenBlacklistValidation(this IApplicationBuilder builder)

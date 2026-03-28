@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.IdentityModel.Tokens.Jwt;
 using PA_BACKEND.Data.Interface;
 using PA_BACKEND.DTOs.Auth;
@@ -10,13 +11,18 @@ namespace PA_BACKEND.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     public class AuthController : ControllerBase
     {
         private readonly IAuthRepository _authRepository;
+        private readonly ICryptoRepository _cryptoRepository;
+        private readonly ILogger<AuthController> _logger;
 
-        public AuthController(IAuthRepository authRepository)
+        public AuthController(IAuthRepository authRepository, ICryptoRepository cryptoRepository, ILogger<AuthController> logger)
         {
             _authRepository = authRepository;
+            _cryptoRepository = cryptoRepository;
+            _logger = logger;
         }
 
         #region registrar usuario (adoptante)
@@ -45,13 +51,32 @@ namespace PA_BACKEND.Controllers
 
         #region login usuario
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] RequestLoginDTO requestLoginDTO)
+        public async Task<IActionResult> Login([FromBody] RequestCryptoLoginDTO request)
         {
             try
             {
-                if (requestLoginDTO == null)
+                if (request == null)
                     return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidCredentials, ErrorCodes.ValidationError));
-                
+
+                if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password))
+                    return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidCredentials, ErrorCodes.ValidationError));
+
+                // Validar timestamp anti-replay (desencriptar primero)
+                var expDecrypted = _cryptoRepository.Decrypt(request.Exp ?? "");
+                _cryptoRepository.ValidateTimestamp(expDecrypted, maxMinutes: 5);
+
+                var email = _cryptoRepository.Decrypt(request.Email);
+                var password = _cryptoRepository.Decrypt(request.Password);
+
+                _logger.LogInformation("Email desencriptado: {Email}", email);
+                _logger.LogInformation("Password desencriptado length: {Length}", password?.Length ?? 0);
+
+                var requestLoginDTO = new RequestLoginDTO
+                {
+                    Email = email,
+                    Password = password
+                };
+
                 var result = await _authRepository.LoginUserAsync(requestLoginDTO);
                 return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.LoginSuccess));
             }
@@ -62,6 +87,11 @@ namespace PA_BACKEND.Controllers
             catch (InvalidOperationException)
             {
                 return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidCredentials, ErrorCodes.AuthenticationFailed));
+            }
+            catch (CryptographicException ex)
+            {
+                _logger.LogError(ex, "Decryption failed during login");
+                return BadRequest(ResponseAPIHelper.Fail("Error de desencriptación: " + ex.Message, ErrorCodes.AuthenticationFailed));
             }
             catch (Exception)
             {
