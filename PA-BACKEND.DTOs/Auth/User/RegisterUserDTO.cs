@@ -32,7 +32,6 @@ namespace PA_BACKEND.DTOs.Auth
         [Compare("Password", ErrorMessage = "Las contraseñas no coinciden.")]
         public required string ConfirmPassword { get; set; }
 
-        // opcional — coincide con repo y función SQL
         [RegularExpression(@"^\d{10}$", ErrorMessage = "El teléfono debe contener exactamente 10 números.")]
         public string? Phone { get; set; }
 
