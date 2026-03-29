@@ -3,29 +3,37 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
+// interfaces
 using PA_BACKEND.Data.Interface;
 
 namespace PA_BACKEND.Data.Repositories
 {
+    /// <summary>
+    /// repositorio para operaciones criptográficas de encriptación/desencriptación.
+    /// flujo: gestiona clave de encriptación -> desencripta datos base64 -> valida timestamps anti-replay
+    /// </summary>
     public class CryptoRepository : ICryptoRepository
     {
         private readonly byte[] _key;
-        private readonly ILogger<CryptoRepository> _logger;
 
-        public CryptoRepository(IConfiguration configuration, ILogger<CryptoRepository> logger)
+        public CryptoRepository(IConfiguration configuration)
         {
-            _logger = logger;
             var keyHex = configuration["Encryption:Key"]
-                ?? throw new InvalidOperationException("Encryption key not configured");
+                ?? throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.ConfigurationError);
 
             if (keyHex.Length != 32)
-                throw new InvalidOperationException("Encryption key must be 32 hex characters (16 bytes)");
+                throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.ConfigurationError);
 
             _key = Convert.FromHexString(keyHex);
-            _logger.LogInformation("CryptoRepository initialized with key length: {KeyLength}", _key.Length);
         }
 
+        /// <summary>
+        /// desencripta una cadena en base64 usando AES-GCM.
+        /// flujo: convierte base64 a bytes -> extrae iv, tag y ciphertext -> desencripta -> retorna string
+        /// </summary>
+        /// <param name="encryptedBase64">cadena encriptada en base64</param>
+        /// <returns>cadena desencriptada o string vacío si es nulo/vacío</returns>
+        #region desencriptar datos
         public string Decrypt(string encryptedBase64)
         {
             if (string.IsNullOrEmpty(encryptedBase64))
@@ -33,10 +41,7 @@ namespace PA_BACKEND.Data.Repositories
 
             try
             {
-                _logger.LogDebug("Decrypting input length: {Length}", encryptedBase64.Length);
-                
                 var encryptedBytes = Convert.FromBase64String(encryptedBase64);
-                _logger.LogDebug("Base64 decoded length: {Length}", encryptedBytes.Length);
 
                 if (encryptedBytes.Length < 28)
                     throw new CryptographicException($"Invalid encrypted data: too short ({encryptedBytes.Length} bytes)");
@@ -45,15 +50,12 @@ namespace PA_BACKEND.Data.Repositories
                 var tag = encryptedBytes.AsSpan(encryptedBytes.Length - 16, 16);
                 var ciphertext = encryptedBytes.AsSpan(12, encryptedBytes.Length - 28);
 
-                _logger.LogDebug("IV: {IVLength}, Ciphertext: {CipherLength}, Tag: {TagLength}", 12, ciphertext.Length, 16);
-
                 var plaintextBuffer = ArrayPool<byte>.Shared.Rent(ciphertext.Length);
                 try
                 {
                     using var aes = new AesGcm(_key, 16);
                     aes.Decrypt(iv, ciphertext, tag, plaintextBuffer.AsSpan(0, ciphertext.Length));
                     var result = Encoding.UTF8.GetString(plaintextBuffer, 0, ciphertext.Length);
-                    _logger.LogDebug("Decrypted successfully");
                     return result;
                 }
                 finally
@@ -63,21 +65,27 @@ namespace PA_BACKEND.Data.Repositories
             }
             catch (FormatException ex)
             {
-                _logger.LogError(ex, "Invalid base64 format: {Input}", encryptedBase64);
                 throw new CryptographicException("Invalid base64 format", ex);
             }
             catch (CryptographicException ex)
             {
-                _logger.LogError(ex, "Decryption failed for input: {Input}", encryptedBase64);
                 throw;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error during decryption: {Input}", encryptedBase64);
                 throw;
             }
         }
+        #endregion
 
+        /// <summary>
+        /// desencripta campos específicos de un objeto.
+        /// flujo: recorre campos especificados -> obtiene valores -> desencripta -> actualiza objeto
+        /// </summary>
+        /// <param name="obj">objeto a procesar</param>
+        /// <param name="fields">nombres de campos a desencriptar</param>
+        /// <returns>objeto con campos desencriptados</returns>
+        #region desencriptar campos de objeto
         public T DecryptFields<T>(T obj, string[] fields) where T : class
         {
             if (obj == null || fields == null || fields.Length == 0)
@@ -103,25 +111,32 @@ namespace PA_BACKEND.Data.Repositories
 
             return obj;
         }
+        #endregion
 
+        /// <summary>
+        /// valida timestamp para prevenir ataques de replay.
+        /// flujo: valida formato -> compara con hora UTC -> verifica ventana de tiempo permitida
+        /// </summary>
+        /// <param name="timestamp">timestamp a validar</param>
+        /// <param name="maxMinutes">ventana máxima de minutos permitida</param>
+        #region validacion anti-replay
         public void ValidateTimestamp(string timestamp, int maxMinutes = 5)
         {
             if (string.IsNullOrEmpty(timestamp))
-                throw new InvalidOperationException("Timestamp missing for anti-replay validation");
+                throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.InvalidRequest);
 
             if (!DateTime.TryParse(timestamp, out var requestTime))
-                throw new InvalidOperationException("Invalid timestamp format");
+                throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.InvalidRequest);
 
             var now = DateTime.UtcNow;
             var diff = now - requestTime.ToUniversalTime();
 
             if (diff.TotalMinutes > maxMinutes)
-                throw new InvalidOperationException($"Request expired. Timestamp is {diff.TotalMinutes:F1} minutes old.");
+                throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.InvalidRequest);
 
             if (diff.TotalMinutes < -1)
-                throw new InvalidOperationException("Invalid timestamp: request from the future");
-
-            _logger.LogDebug("Timestamp validated: {Diff:F1} minutes old", diff.TotalMinutes);
+                throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.InvalidRequest);
         }
+        #endregion
     }
 }

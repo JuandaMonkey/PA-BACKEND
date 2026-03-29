@@ -28,7 +28,6 @@ namespace PA_BACKEND.Data
             if (!string.IsNullOrEmpty(connectionString))
             {
                 _connectionString = connectionString;
-                _logger.LogInformation("Usando ConnectionStrings:DefaultConnection del appsettings.json: {ConnectionString}", connectionString);
             }
             else
             {
@@ -37,7 +36,6 @@ namespace PA_BACKEND.Data
                 if (!string.IsNullOrEmpty(connectionString))
                 {
                     _connectionString = connectionString;
-                    _logger.LogInformation("Usando CONNECTION_STRING del launchSettings.json: {ConnectionString}", connectionString);
                 }
                 else
                 {
@@ -48,7 +46,6 @@ namespace PA_BACKEND.Data
 
         public NpgsqlConnection GetConnection()
         {
-            _logger.LogInformation("Creando conexión a PostgreSQL...");
             return new NpgsqlConnection(_connectionString);
         }
     }

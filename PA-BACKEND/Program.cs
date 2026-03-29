@@ -67,10 +67,10 @@ builder.Services.AddAuthentication("Bearer")
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero, // sin skew para mayor seguridad
             IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
-                System.Text.Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key not configured"))),
-            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer not configured"),
-            ValidAudience = builder.Configuration["Jwt:Audience"] ?? throw new InvalidOperationException("JWT Audience not configured"),
-            // Mapear el claim de rol para que [Authorize(Roles = "X")] funcione
+                System.Text.Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.ConfigurationError))),
+            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.ConfigurationError),
+            ValidAudience = builder.Configuration["Jwt:Audience"] ?? throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.ConfigurationError),
+            // mapear el claim de rol para que [Authorize(Roles = "X")] funcione
             RoleClaimType = System.Security.Claims.ClaimTypes.Role
         };
     });
@@ -97,7 +97,7 @@ builder.Services.AddSwaggerGen(c =>
         Description = "API para el sistema de protección animal"
     });
     
-    // Configuración para JWT Bearer
+    // configuración para jwt bearer
     c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
     {
         Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
@@ -125,7 +125,7 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -156,13 +156,13 @@ app.UseExceptionHandler(errorApp =>
     });
 });
 
-// Use CORS
+// use CORS
 app.UseCors("AllowAll");
 
-// Fix Authorization headers (agrega Bearer si falta)
+// fix authorization headers (agrega Bearer si falta)
 app.UseAuthorizationHeaderFix();
 
-// Validate token blacklist (revoked tokens)
+// validate token blacklist (revoked tokens)
 app.UseTokenBlacklistValidation();
 
 // app.UseHttpsRedirection();

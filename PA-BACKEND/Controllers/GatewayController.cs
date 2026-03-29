@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
-using PA_BACKEND.Data.Interface;
+// dtos
 using PA_BACKEND.DTOs.Auth;
 using PA_BACKEND.DTOs.Common;
+// interfaces
+using PA_BACKEND.Data.Interface;
 
 namespace PA_BACKEND.Controllers
 {
@@ -22,18 +24,19 @@ namespace PA_BACKEND.Controllers
 
         public GatewayController(
             IGatewayRepository gatewayRepository,
-            ICryptoRepository cryptoRepository,
-            ILogger<GatewayController> logger)
+            ICryptoRepository cryptoRepository)
         {
             _gatewayRepository = gatewayRepository;
             _cryptoRepository = cryptoRepository;
-            _logger = logger;
         }
 
         /// <summary>
         /// endpoint único del gateway.
-        /// recibe todas las peticiones encriptadas y las enruta al servicio correspondiente.
+        /// flujo: recibe todas las peticiones encriptadas y las enruta al servicio correspondiente.
         /// </summary>
+        /// <param name="request">dto con endpoint, timestamp y datos encriptados</param>
+        /// <returns>respuesta procesada según el endpoint solicitado</returns>
+        #region proceso de solicitud
         [HttpPost]
         public async Task<IActionResult> Process([FromBody] GatewayRequestDTO request)
         {
@@ -51,9 +54,8 @@ namespace PA_BACKEND.Controllers
                 var route = GatewayRoutes.GetRoute(request.Endpoint);
                 if (route == null)
                 {
-                    _logger.LogWarning("[Gateway] Unknown endpoint: {Endpoint}", request.Endpoint);
                     return BadRequest(ResponseAPIHelper.Fail(
-                        $"Endpoint desconocido: {request.Endpoint}", 
+                        "Endpoint no encontrado", 
                         ErrorCodes.ValidationError));
                 }
 
@@ -61,7 +63,7 @@ namespace PA_BACKEND.Controllers
                 if (string.IsNullOrEmpty(request.Exp))
                 {
                     return BadRequest(ResponseAPIHelper.Fail(
-                        "Timestamp (exp) es requerido para seguridad anti-replay", 
+                        "Timestamp requerido", 
                         ErrorCodes.ValidationError));
                 }
 
@@ -80,40 +82,39 @@ namespace PA_BACKEND.Controllers
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning(ex, "[Gateway] Validation error");
                 return BadRequest(ResponseAPIHelper.Fail(ex.Message, ErrorCodes.ValidationError));
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogWarning(ex, "[Gateway] Business logic error");
                 return BadRequest(ResponseAPIHelper.Fail(ex.Message, ErrorCodes.AuthenticationFailed));
             }
             catch (CryptographicException ex)
             {
-                _logger.LogError(ex, "[Gateway] Decryption error");
                 return BadRequest(ResponseAPIHelper.Fail(
-                    "Error de desencriptación: " + ex.Message, 
+                    "Error de desencriptación", 
                     ErrorCodes.AuthenticationFailed));
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Gateway] Unexpected error");
                 return StatusCode(500, ResponseAPIHelper.Fail(
                     SecureMessages.InternalServerError, 
                     ErrorCodes.InternalError));
             }
         }
+        #endregion
 
         /// <summary>
-        /// valida el header de autorización y extrae el userId
+        /// valida el header de autorización y extrae el userid.
+        /// flujo: verifica token jwt -> extrae claim nameidentifier -> valida formato numérico
         /// </summary>
+        /// <returns>null si autorización válida, IActionResult con error si inválida</returns>
+        #region validacion de autorizacion
         private IActionResult? ValidateAuthorization()
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             
             if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out _))
             {
-                _logger.LogWarning("[Gateway] Unauthorized request - invalid or missing token");
                 return Unauthorized(ResponseAPIHelper.Fail(
                     SecureMessages.InvalidToken, 
                     ErrorCodes.TokenInvalid));
@@ -121,16 +122,21 @@ namespace PA_BACKEND.Controllers
 
             return null; // autorización válida
         }
+        #endregion
 
         /// <summary>
-        /// enruta el request al handler específico según el endpoint
+        /// enruta el request al handler específico según el endpoint.
+        /// flujo: identifica ruta por key -> ejecuta handler correspondiente -> retorna resultado
         /// </summary>
+        /// <param name="request">request original del gateway</param>
+        /// <param name="route">definición de ruta encontrada</param>
+        /// <returns>respuesta del handler específico</returns>
+        #region enrutamiento
         private async Task<IActionResult> RouteRequest(GatewayRequestDTO request, GatewayRoutes.RouteDefinition route)
         {
-            _logger.LogInformation("[Gateway] Routing to {RouteName} ({Key})", route.Name, route.Key);
-
             switch (route.Key.ToLower())
             {
+                // auth
                 case "auth_login":
                     return await HandleAuthLogin(request.Data);
                     
@@ -147,44 +153,81 @@ namespace PA_BACKEND.Controllers
                     return await HandleAuthLogoutAll();
                     
                 default:
-                    _logger.LogError("[Gateway] Unhandled route: {Key}", route.Key);
                     return StatusCode(500, ResponseAPIHelper.Fail(
                         "Configuración de ruta incompleta", 
                         ErrorCodes.InternalError));
             }
         }
+        #endregion
 
-        #region Handlers específicos
+        /// <summary>
+        /// procesa login de usuario a través del gateway.
+        /// flujo: extrae email y password encriptados -> desencripta -> valida timestamp -> delega a gateway service -> retorna tokens
+        /// </summary>
+        /// <param name="data">json element con credenciales encriptadas</param>
+        /// <returns>respuesta con tokens de acceso o error</returns>
+        #region gestion de autenticación
         private async Task<IActionResult> HandleAuthLogin(JsonElement data)
         {
             var emailEncrypted = data.GetProperty("email").GetString();
             var passwordEncrypted = data.GetProperty("password").GetString();
+            var expEncrypted = data.GetProperty("exp")?.GetString();
 
             if (string.IsNullOrEmpty(emailEncrypted) || string.IsNullOrEmpty(passwordEncrypted))
             {
                 return BadRequest(ResponseAPIHelper.Fail(
-                    "Email y password son requeridos", 
+                    "Credenciales requeridas", 
                     ErrorCodes.ValidationError));
             }
 
-            var result = await _gatewayService.AuthLoginAsync(emailEncrypted, passwordEncrypted);
+            // desencriptar y validar timestamp
+            var expDecrypted = _cryptoRepository.Decrypt(expEncrypted ?? "");
+            _cryptoRepository.ValidateTimestamp(expDecrypted, maxMinutes: 5);
+
+            // desencriptar credenciales
+            var email = _cryptoRepository.Decrypt(emailEncrypted);
+            var password = _cryptoRepository.Decrypt(passwordEncrypted);
+
+            var requestLoginDTO = new RequestLoginDTO
+            {
+                Email = email,
+                Password = password
+            };
+
+            var result = await _gatewayService.AuthLoginAsync(requestLoginDTO);
             return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.LoginSuccess));
         }
+        #endregion
 
+        /// <summary>
+        /// procesa registro de usuario a través del gateway.
+        /// flujo: deserializa dto de registro encriptado -> delega a gateway service -> retorna tokens
+        /// </summary>
+        /// <param name="data">json element con datos de registro encriptados</param>
+        /// <returns>respuesta con tokens de acceso o error</returns>
+        #region gestion de registro
         private async Task<IActionResult> HandleAuthRegister(JsonElement data)
         {
             var cryptoDto = JsonSerializer.Deserialize<RequestCryptoRegisterDTO>(data);
             if (cryptoDto == null)
             {
                 return BadRequest(ResponseAPIHelper.Fail(
-                    "Datos de registro inválidos", 
+                    "Datos inválidos", 
                     ErrorCodes.ValidationError));
             }
 
             var result = await _gatewayService.AuthRegisterAsync(cryptoDto);
             return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.RegistrationSuccess));
         }
+        #endregion
 
+        /// <summary>
+        /// procesa renovación de token a través del gateway.
+        /// flujo: extrae refresh token encriptado -> delega a gateway service -> retorna nuevos tokens
+        /// </summary>
+        /// <param name="data">json element con refresh token encriptado</param>
+        /// <returns>respuesta con nuevos tokens o error</returns>
+        #region gestion de renovación de token
         private async Task<IActionResult> HandleAuthRefresh(JsonElement data)
         {
             var refreshTokenEncrypted = data.GetProperty("refreshToken").GetString();
@@ -192,33 +235,47 @@ namespace PA_BACKEND.Controllers
             if (string.IsNullOrEmpty(refreshTokenEncrypted))
             {
                 return BadRequest(ResponseAPIHelper.Fail(
-                    "Refresh token es requerido", 
+                    "Token requerido", 
                     ErrorCodes.ValidationError));
             }
 
             var result = await _gatewayService.AuthRefreshAsync(refreshTokenEncrypted);
             return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.RefreshSuccess));
         }
+        #endregion
 
+        /// <summary>
+        /// procesa logout de usuario a través del gateway.
+        /// flujo: extrae userid del token jwt -> obtiene access token del header -> delega a gateway service
+        /// </summary>
+        /// <param name="data">json element (no utilizado en logout)</param>
+        /// <returns>confirmación de cierre de sesión o error</returns>
+        #region gestion de logout
         private async Task<IActionResult> HandleAuthLogout(JsonElement data)
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             var userId = int.Parse(userIdClaim!.Value);
             
-            // extraer access token del header authorization (sin encriptar)
             var accessToken = Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
             
             if (string.IsNullOrEmpty(accessToken))
             {
                 return BadRequest(ResponseAPIHelper.Fail(
-                    "Access token es requerido en el header Authorization", 
+                    "Autorización requerida", 
                     ErrorCodes.ValidationError));
             }
             
             await _gatewayService.AuthLogoutAsync(userId, accessToken);
             return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevoked));
         }
+        #endregion
 
+        /// <summary>
+        /// procesa logout en todos los dispositivos a través del gateway.
+        /// flujo: extrae userid del token jwt -> delega a gateway service para revocar todas las sesiones
+        /// </summary>
+        /// <returns>confirmación de cierre de todas las sesiones o error</returns>
+        #region gestion de logout todos los dispositivos
         private async Task<IActionResult> HandleAuthLogoutAll()
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -6,20 +5,28 @@ using Dapper;
 
 namespace PA_BACKEND.Middleware
 {
+    /// <summary>
+    /// middleware para validación de tokens en lista negra.
+    /// flujo: intercepta requests autorizados -> extrae jti del token -> verifica en base de datos -> bloquea si está revocado
+    /// </summary>
     public class TokenBlacklistMiddleware
     {
         private readonly RequestDelegate _next;
-        private readonly ILogger<TokenBlacklistMiddleware> _logger;
         private readonly string _connectionString;
 
-        public TokenBlacklistMiddleware(RequestDelegate next, ILogger<TokenBlacklistMiddleware> logger, IConfiguration configuration)
+        public TokenBlacklistMiddleware(RequestDelegate next, IConfiguration configuration)
         {
             _next = next;
-            _logger = logger;
             _connectionString = configuration.GetConnectionString("DefaultConnection") 
-                ?? throw new InvalidOperationException("Connection string not configured");
+                ?? throw new InvalidOperationException(PA_BACKEND.DTOs.Common.SecureMessages.ConfigurationError);
         }
 
+        /// <summary>
+        /// procesa la solicitud y valida token en lista negra.
+        /// flujo: verifica endpoint autorizado -> extrae token del header -> obtiene jti -> consulta lista negra -> bloquea si es necesario
+        /// </summary>
+        /// <param name="context">contexto http actual</param>
+        #region validacion de token
         public async Task InvokeAsync(HttpContext context)
         {
             // solo verificar endpoints que requieren autorización
@@ -30,6 +37,7 @@ namespace PA_BACKEND.Middleware
                 return;
             }
 
+            // verificar si el endpoint requiere autorización
             var authorizeData = endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAuthorizeData>();
             if (authorizeData == null)
             {
@@ -88,7 +96,15 @@ namespace PA_BACKEND.Middleware
 
             await _next(context);
         }
+        #endregion
 
+        /// <summary>
+        /// verifica si un token está en la lista negra.
+        /// flujo: conecta a base de datos -> ejecuta función de verificación -> retorna resultado
+        /// </summary>
+        /// <param name="jti">identificador único del token</param>
+        /// <returns>true si está en lista negra, false si no</returns>
+        #region verificacion de token en lista negra
         private async Task<bool> IsTokenBlacklisted(string jti)
         {
             try
@@ -96,8 +112,9 @@ namespace PA_BACKEND.Middleware
                 using var connection = new Npgsql.NpgsqlConnection(_connectionString);
                 await connection.OpenAsync();
 
+                // verificar si el token está en la lista negra
                 var result = await connection.QueryFirstOrDefaultAsync<bool>(
-                    "SELECT * FROM public.fun_is_token_blacklisted(@p_jti)",
+                    "select * from public.fun_is_token_blacklisted(@p_jti)",
                     new { p_jti = Guid.Parse(jti) }
                 );
 
@@ -108,9 +125,13 @@ namespace PA_BACKEND.Middleware
                 return false; // fail-safe: si hay error, asumimos que no está en lista negra
             }
         }
+        #endregion
     }
 
-    // extension method para registrar el middleware
+    /// <summary>
+    /// extensión para registrar middleware de validación de lista negra.
+    /// </summary>
+    #region extension para registrar middleware
     public static class TokenBlacklistMiddlewareExtensions
     {
         public static IApplicationBuilder UseTokenBlacklistValidation(this IApplicationBuilder builder)
@@ -118,4 +139,5 @@ namespace PA_BACKEND.Middleware
             return builder.UseMiddleware<TokenBlacklistMiddleware>();
         }
     }
+    #endregion
 }

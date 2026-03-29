@@ -2,7 +2,6 @@ using Npgsql;
 using NpgsqlTypes;
 using BCrypt.Net;
 using Dapper;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 using System.Data;
 // dtos
@@ -13,21 +12,23 @@ using PA_BACKEND.Data.Interface;
 
 namespace PA_BACKEND.Data.Repositories
 {
+    /// <summary>
+    /// implementación del repositorio de autenticación.
+    /// contiene la lógica de autenticación y generación de tokens.
+    /// </summary>
     public class AuthRepository : IAuthRepository
     {
         private readonly NpgsqlConnection _connection;
         private readonly PostgreSQLConfiguration _configuration;
         private readonly IConfiguration _appConfiguration;
         private readonly ITokenRepository _tokenRepository;
-        private readonly ILogger<AuthRepository> _logger;
         private readonly bool _isDevelopment;
 
-        public AuthRepository(PostgreSQLConfiguration configuration, IConfiguration appConfiguration, ITokenRepository tokenRepository, ILogger<AuthRepository> logger)
+        public AuthRepository(PostgreSQLConfiguration configuration, IConfiguration appConfiguration, ITokenRepository tokenRepository)
         {
             _configuration = configuration;
             _appConfiguration = appConfiguration;
             _tokenRepository = tokenRepository;
-            _logger = logger;
             _connection = new NpgsqlConnection(configuration.GetConnection().ConnectionString);
             _isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
         }
@@ -35,15 +36,24 @@ namespace PA_BACKEND.Data.Repositories
         protected NpgsqlConnection GetConnection()
             => new NpgsqlConnection(_configuration.GetConnection().ConnectionString);
 
-        #region Normalize Email
-        // normaliza el correo electrónico (trim y minúsculas)
-        // el DTO ya normaliza, pero se mantiene como capa de seguridad adicional
+        /// <summary>
+        /// normaliza el correo electrónico (trim y minúsculas).
+        /// flujo: elimina espacios -> convierte a minúsculas -> retorna string limpio
+        /// </summary>
+        /// <param name="email">correo electrónico a normalizar</param>
+        /// <returns>correo normalizado en minúsculas sin espacios</returns>
+        #region normalizar email
         private string NormalizeEmail(string email)
             => email?.Trim().ToLowerInvariant() ?? string.Empty;
         #endregion
 
-        #region Register User
-        // registra un nuevo usuario (adoptante) en la base de datos
+        /// <summary>
+        /// registra un nuevo usuario (adoptante) en la base de datos.
+        /// flujo: valida datos -> hashea contraseña -> crea usuario -> genera tokens -> retorna respuesta
+        /// </summary>
+        /// <param name="registerUserDTO">datos del nuevo usuario</param>
+        /// <returns>tokens de acceso y refresh del usuario registrado</returns>
+        #region registrar usuario
         public async Task<ResponseLoginDTO> RegisterUserAsync(RegisterUserDTO registerUserDTO)
         {
             if (registerUserDTO == null)
@@ -53,7 +63,7 @@ namespace PA_BACKEND.Data.Repositories
                 string.IsNullOrWhiteSpace(registerUserDTO.Password) ||
                 string.IsNullOrWhiteSpace(registerUserDTO.FirstName) ||
                 string.IsNullOrWhiteSpace(registerUserDTO.LastName))
-                throw new ArgumentException("Todos los campos son requeridos");
+                throw new ArgumentException("Campos requeridos");
 
             try
             {
@@ -116,15 +126,18 @@ namespace PA_BACKEND.Data.Repositories
             }
             catch (Exception ex) when (ex is not ArgumentException && ex is not InvalidOperationException)
             {
-                if (_isDevelopment)
-                    _logger.LogError(ex, "error en registro de usuario");
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
         }
         #endregion
 
-        #region Login User
-        // login de usuario
+        /// <summary>
+        /// login de usuario.
+        /// flujo: valida credenciales -> verifica usuario -> revoca tokens antiguos -> genera nuevos tokens
+        /// </summary>
+        /// <param name="requestLoginDTO">credenciales de login</param>
+        /// <returns>tokens de acceso y refresh del usuario autenticado</returns>
+        #region login
         public async Task<ResponseLoginDTO> LoginUserAsync(RequestLoginDTO requestLoginDTO)
         {
             if (requestLoginDTO == null)
@@ -132,7 +145,7 @@ namespace PA_BACKEND.Data.Repositories
 
             if (string.IsNullOrWhiteSpace(requestLoginDTO.Email) ||
                 string.IsNullOrWhiteSpace(requestLoginDTO.Password))
-                throw new ArgumentException("Email y contraseña son requeridos");
+                throw new ArgumentException("Email y contraseña requeridos");
 
             try
             {
@@ -150,7 +163,7 @@ namespace PA_BACKEND.Data.Repositories
                         transaction
                     );
 
-                    // usuario no encontrado o contraseña incorrecta → mismo mensaje (seguridad)
+                    // usuario no encontrado o contraseña incorrecta 
                     if (result == null)
                         throw new InvalidOperationException(SecureMessages.InvalidCredentials);
 
@@ -158,7 +171,7 @@ namespace PA_BACKEND.Data.Repositories
                     if (!isPasswordValid)
                         throw new InvalidOperationException(SecureMessages.InvalidCredentials);
 
-                    // verifica que el usuario esté activo DESPUÉS de validar credenciales
+                    // verifica que el usuario esté activo después de validar credenciales
                     if (!(bool)result.is_active)
                         throw new InvalidOperationException(SecureMessages.InvalidCredentials);
 
@@ -188,25 +201,30 @@ namespace PA_BACKEND.Data.Repositories
             }
             catch (Exception ex) when (ex is not ArgumentException && ex is not InvalidOperationException)
             {
-                if (_isDevelopment)
-                    _logger.LogError(ex, "error en inicio de sesión");
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
         }
         #endregion
 
-        #region Store Refresh Token
-        // almacena el refresh token en la base de datos
+        /// <summary>
+        /// almacena el refresh token en la base de datos.
+        /// flujo: valida parámetros -> inserta token con expiración -> retorna sin error
+        /// </summary>
+        /// <param name="userId">id del usuario</param>
+        /// <param name="refreshToken">token a almacenar</param>
+        /// <param name="connection">conexión a base de datos</param>
+        /// <param name="transaction">transacción opcional</param>
+        #region almacenar refresh token 
         private async Task StoreRefreshTokenAsync(int userId, string refreshToken, NpgsqlConnection connection, NpgsqlTransaction? transaction = null)
         {
             if (userId <= 0 || string.IsNullOrWhiteSpace(refreshToken))
-                throw new ArgumentException("Parámetros inválidos para almacenar refresh token");
+                throw new ArgumentException("Parámetros inválidos");
 
             var tokenId    = _tokenRepository.ExtractTokenId(refreshToken);
             var randomValue = _tokenRepository.ExtractRandomValue(refreshToken);
 
             if (!Guid.TryParse(tokenId, out var tokenIdGuid) || string.IsNullOrWhiteSpace(randomValue))
-                throw new ArgumentException("Formato de refresh token inválido");
+                throw new ArgumentException("Formato de token inválido");
 
             string hashedRandomValue = BCrypt.Net.BCrypt.HashPassword(randomValue);
 
@@ -228,17 +246,23 @@ namespace PA_BACKEND.Data.Repositories
         }
         #endregion
 
-        #region Refresh Token
+        /// <summary>
+        /// renueva los tokens de acceso usando un refresh token válido.
+        /// flujo: valida refresh token -> revoca token anterior -> genera nuevo par de tokens -> retorna respuesta
+        /// </summary>
+        /// <param name="refreshToken">refresh token a renovar</param>
+        /// <returns>nuevo par de tokens (access y refresh)</returns>
+        #region renovar tokens
         public async Task<ResponseLoginDTO> RefreshTokenAsync(string refreshToken)
         {
             if (string.IsNullOrWhiteSpace(refreshToken))
-                throw new ArgumentException("Refresh token es requerido");
+                throw new ArgumentException("Refresh token requerido");
 
-            var tokenId    = _tokenRepository.ExtractTokenId(refreshToken);
+            var tokenId = _tokenRepository.ExtractTokenId(refreshToken);
             var randomValue = _tokenRepository.ExtractRandomValue(refreshToken);
 
             if (!Guid.TryParse(tokenId, out var tokenIdGuid) || string.IsNullOrWhiteSpace(randomValue))
-                throw new ArgumentException("Formato de refresh token inválido");
+                throw new ArgumentException("Formato de token inválido");
 
             using var connection = GetConnection();
             await connection.OpenAsync();
@@ -246,8 +270,6 @@ namespace PA_BACKEND.Data.Repositories
             using var transaction = await connection.BeginTransactionAsync();
             try
             {
-                // FOR UPDATE eliminado — no es compatible con funciones TABLE en PostgreSQL
-                // el bloqueo optimista lo garantiza la transacción + is_revoked check
                 var tokenRecord = await connection.QueryFirstOrDefaultAsync<dynamic>(
                     "select * from public.fun_get_refresh_token_by_token_id(@p_token_id)",
                     new { p_token_id = tokenIdGuid },
@@ -257,7 +279,7 @@ namespace PA_BACKEND.Data.Repositories
                 if (tokenRecord == null)
                     throw new InvalidOperationException(SecureMessages.InvalidToken);
 
-                // valida revocación ANTES del hash (fail-fast)
+                // valida revocación antes de validar el hash
                 if ((bool)tokenRecord.is_revoked)
                     throw new InvalidOperationException(SecureMessages.InvalidToken);
 
@@ -299,8 +321,6 @@ namespace PA_BACKEND.Data.Repositories
             catch (Exception ex) when (ex is not ArgumentException && ex is not InvalidOperationException)
             {
                 await transaction.RollbackAsync();
-                if (_isDevelopment)
-                    _logger.LogError(ex, "error en refresh token");
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
             catch
@@ -311,7 +331,13 @@ namespace PA_BACKEND.Data.Repositories
         }
         #endregion
 
-        #region Logout User
+        /// <summary>
+        /// cierra la sesión de un usuario específico.
+        /// flujo: valida parámetros -> extrae jti del access token -> marca refresh token como revocado -> confirma logout
+        /// </summary>
+        /// <param name="userId">id del usuario</param>
+        /// <param name="accessToken">token de acceso actual</param>
+        #region logout
         public async Task LogoutAsync(int userId, string accessToken)
         {
             if (userId <= 0)
@@ -322,7 +348,7 @@ namespace PA_BACKEND.Data.Repositories
 
             try
             {
-                // extrae jti y expiración del JWT
+                // extrae jti y expiración del jwt
                 var jti       = _tokenRepository.ExtractJti(accessToken);
                 var expiresAt = _tokenRepository.ExtractExpiration(accessToken);
 
@@ -356,15 +382,19 @@ namespace PA_BACKEND.Data.Repositories
             }
             catch (Exception ex) when (ex is not ArgumentException && ex is not InvalidOperationException)
             {
-                if (_isDevelopment)
-                    _logger.LogError(ex, "error en logout para usuario {UserId}", userId);
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
         }
         #endregion
 
-        #region Manage Refresh Tokens
-        // revoca tokens excedentes — conserva los p_max_devices más recientes
+        /// <summary>
+        /// revoca tokens excedentes — conserva los p_max_devices más recientes.
+        /// flujo: ejecuta función de base de datos -> mantiene tokens más recientes -> revoca antiguos
+        /// </summary>
+        /// <param name="userId">id del usuario</param>
+        /// <param name="connection">conexión a base de datos</param>
+        /// <param name="transaction">transacción actual</param>
+        #region gestionar refresh tokens
         private async Task RevokeAllUserRefreshTokensAsync(int userId, NpgsqlConnection connection, NpgsqlTransaction transaction)
         {
             if (userId <= 0)
@@ -379,11 +409,16 @@ namespace PA_BACKEND.Data.Repositories
                 transaction
             );
 
-            if (_isDevelopment && revokedCount > 0)
-                _logger.LogInformation("tokens revocados para usuario {UserId}: {RevokedCount}", userId, revokedCount);
+            if (revokedCount > 0); // tokens revocados
         }
+        #endregion
 
-        // revoca todas las sesiones de un usuario (logout global)
+        /// <summary>
+        /// revoca todas las sesiones de un usuario (logout global).
+        /// flujo: valida id -> conecta a base de datos -> revoca todos los refresh tokens -> confirma operación
+        /// </summary>
+        /// <param name="userId">id del usuario</param>
+        #region logout global
         public async Task RevokeAllUserSessionsAsync(int userId)
         {
             if (userId <= 0)
@@ -407,8 +442,7 @@ namespace PA_BACKEND.Data.Repositories
                     );
                     await transaction.CommitAsync();
 
-                    if (_isDevelopment && revokedCount > 0)
-                        _logger.LogInformation("sesiones revocadas para usuario {UserId}: {RevokedCount}", userId, revokedCount);
+                    if (revokedCount > 0); // sesiones revocadas
                 }
                 catch
                 {
@@ -418,8 +452,6 @@ namespace PA_BACKEND.Data.Repositories
             }
             catch (Exception ex) when (ex is not ArgumentException)
             {
-                if (_isDevelopment)
-                    _logger.LogError(ex, "error cerrando sesiones para usuario {UserId}", userId);
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
         }

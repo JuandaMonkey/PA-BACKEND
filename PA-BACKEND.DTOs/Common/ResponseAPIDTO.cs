@@ -18,6 +18,8 @@ namespace PA_BACKEND.DTOs.Common
         public const string RegistrationSuccess = "Usuario registrado exitosamente";
         public const string LoginSuccess = "Inicio de sesión exitoso";
         public const string RefreshSuccess = "Token actualizado exitosamente";
+        public const string ConfigurationError = "Error de configuración del sistema";
+        public const string InvalidRequest = "Solicitud inválida";
     }
 
     // códigos de error estandarizados

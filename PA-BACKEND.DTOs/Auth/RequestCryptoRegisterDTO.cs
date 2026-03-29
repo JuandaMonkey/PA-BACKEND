@@ -2,39 +2,29 @@ using System.Text.Json.Serialization;
 
 namespace PA_BACKEND.DTOs.Auth
 {
-    /// <summary>
-    /// DTO para registro con campos encriptados.
-    /// El frontend envía email, password, confirmPassword y phone encriptados.
-    /// </summary>
     public class RequestCryptoRegisterDTO
     {
+        // nombre
         [JsonPropertyName("firstName")]
         public string FirstName { get; set; } = string.Empty;
 
+        // apellido
         [JsonPropertyName("lastName")]
         public string LastName { get; set; } = string.Empty;
 
-        /// <summary>
-        /// Email encriptado
-        /// </summary>
+        // email
         [JsonPropertyName("email")]
         public string EmailEncrypted { get; set; } = string.Empty;
 
-        /// <summary>
-        /// Password encriptado
-        /// </summary>
+        // password
         [JsonPropertyName("password")]
         public string PasswordEncrypted { get; set; } = string.Empty;
 
-        /// <summary>
-        /// ConfirmPassword encriptado
-        /// </summary>
+        // confirmPassword
         [JsonPropertyName("confirmPassword")]
         public string ConfirmPasswordEncrypted { get; set; } = string.Empty;
 
-        /// <summary>
-        /// Teléfono encriptado (opcional)
-        /// </summary>
+        // teléfono (opcional)
         [JsonPropertyName("phone")]
         public string? PhoneEncrypted { get; set; }
     }

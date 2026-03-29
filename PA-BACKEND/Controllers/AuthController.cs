@@ -1,30 +1,38 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.IdentityModel.Tokens.Jwt;
-using PA_BACKEND.Data.Interface;
+// dtos
 using PA_BACKEND.DTOs.Auth;
 using PA_BACKEND.DTOs.Common;
+// interfaces
+using PA_BACKEND.Data.Interface;
 
 namespace PA_BACKEND.Controllers
 {
+    /// <summary>
+    /// controlador para operaciones de autenticación y gestión de usuarios.
+    /// incluye endpoints para login, registro, refresh token y logout.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     [ApiExplorerSettings(IgnoreApi = true)]
     public class AuthController : ControllerBase
     {
         private readonly IAuthRepository _authRepository;
-        private readonly ICryptoRepository _cryptoRepository;
-        private readonly ILogger<AuthController> _logger;
 
-        public AuthController(IAuthRepository authRepository, ICryptoRepository cryptoRepository, ILogger<AuthController> logger)
+        public AuthController(IAuthRepository authRepository)
         {
             _authRepository = authRepository;
-            _cryptoRepository = cryptoRepository;
-            _logger = logger;
         }
 
+        /// <summary>
+        /// registra un nuevo usuario adoptante en el sistema.
+        /// flujo: Recibe dto de registro -> valida datos -> delega a AuthRepository para crear usuario 
+        /// -> retorna respuesta con tokens de autenticación o errores específicos
+        /// </summary>
+        /// <param name="registerUserDTO">datos del usuario a registrar</param>
+        /// <returns>respuesta con tokens de acceso y refresh o mensaje de error</returns>
         #region registrar usuario (adoptante)
         [HttpPost("register-client")]
         public async Task<IActionResult> Register([FromBody] RegisterUserDTO registerUserDTO)
@@ -49,9 +57,15 @@ namespace PA_BACKEND.Controllers
         }
         #endregion
 
+        /// <summary>
+        /// autentica un usuario mediante credenciales limpias.
+        /// flujo: recibe dto limpio -> delega a AuthRepository para validación -> retorna tokens de sesión o errores
+        /// </summary>
+        /// <param name="request">dto con credenciales limpias</param>
+        /// <returns>respuesta con tokens de acceso y refresh o mensaje de error</returns>
         #region login usuario
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] RequestCryptoLoginDTO request)
+        public async Task<IActionResult> Login([FromBody] RequestLoginDTO request)
         {
             try
             {
@@ -60,24 +74,8 @@ namespace PA_BACKEND.Controllers
 
                 if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password))
                     return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidCredentials, ErrorCodes.ValidationError));
-
-                // Validar timestamp anti-replay (desencriptar primero)
-                var expDecrypted = _cryptoRepository.Decrypt(request.Exp ?? "");
-                _cryptoRepository.ValidateTimestamp(expDecrypted, maxMinutes: 5);
-
-                var email = _cryptoRepository.Decrypt(request.Email);
-                var password = _cryptoRepository.Decrypt(request.Password);
-
-                _logger.LogInformation("Email desencriptado: {Email}", email);
-                _logger.LogInformation("Password desencriptado length: {Length}", password?.Length ?? 0);
-
-                var requestLoginDTO = new RequestLoginDTO
-                {
-                    Email = email,
-                    Password = password
-                };
-
-                var result = await _authRepository.LoginUserAsync(requestLoginDTO);
+                    
+                var result = await _authRepository.LoginUserAsync(request);
                 return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.LoginSuccess));
             }
             catch (ArgumentException ex)
@@ -88,20 +86,23 @@ namespace PA_BACKEND.Controllers
             {
                 return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidCredentials, ErrorCodes.AuthenticationFailed));
             }
-            catch (CryptographicException ex)
-            {
-                _logger.LogError(ex, "Decryption failed during login");
-                return BadRequest(ResponseAPIHelper.Fail("Error de desencriptación: " + ex.Message, ErrorCodes.AuthenticationFailed));
-            }
             catch (Exception)
             {
                 return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
             }
         }
         #endregion
-
+        
+        /// <summary>
+        /// renueva los tokens de acceso usando un refresh token válido.
+        /// flujo: recibe refresh token -> valida existencia y vigencia -> genera nuevo par de tokens 
+        /// -> invalida refresh token anterior -> retorna nuevos tokens de acceso
+        /// </summary>
+        /// <param name="requestRefreshTokenDTO">dto conteniendo el refresh token</param>
+        /// <returns>nuevo par de tokens (access y refresh) o mensaje de error</returns>
         #region refresh token
         [HttpPost("refresh")]
+        [Authorize]
         public async Task<IActionResult> RefreshToken([FromBody] RequestRefreshTokenDTO requestRefreshTokenDTO)
         {
             try
@@ -127,16 +128,40 @@ namespace PA_BACKEND.Controllers
         }
         #endregion
 
+        /// <summary>
+        /// extrae y valida el userId del token JWT.
+        /// flujo: busca claim nameidentifier -> intenta parsear a int -> retorna resultado
+        /// </summary>
+        /// <param name="userId">userId extraído</param>
+        /// <returns>true si userId es válido, false si no</returns>
+        #region obtener userid del token
+        private bool TryGetUserId(out int userId)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            
+            if (userIdClaim == null || !int.TryParse(userIdClaim.Value ?? "", out userId))
+            {
+                return false;
+            }
+            
+            return true;
+        }
+        #endregion
+
+        /// <summary>
+        /// cierra la sesión actual del usuario autenticado.
+        /// flujo: extrae userid del token jwt -> obtiene access token del header 
+        /// -> delega a AuthRepository para invalidar sesión específica -> retorna confirmación
+        /// </summary>
+        /// <returns>confirmación de cierre de sesión o mensaje de error</returns>
         #region logout usuario
         [HttpPost("logout")]
         [Authorize]
-        public async Task<IActionResult> Logout([FromBody] LogoutRequestDTO request)
+        public async Task<IActionResult> Logout()
         {
             try
             {
-                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
-                
-                if (userIdClaim == null || !int.TryParse(userIdClaim.Value ?? "", out var userId))
+                if (!TryGetUserId(out var userId))
                 {
                     return Unauthorized(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.TokenInvalid));
                 }
@@ -152,6 +177,12 @@ namespace PA_BACKEND.Controllers
         }
         #endregion
 
+        /// <summary>
+        /// cierra todas las sesiones activas del usuario en todos los dispositivos.
+        /// flujo: extrae userid del token jwt -> delega a AuthRepository para revocar todos los refresh tokens 
+        /// del usuario -> invalida todas las sesiones activas -> retorna confirmación
+        /// </summary>
+        /// <returns>confirmación de cierre de todas las sesiones o mensaje de error</returns>
         #region logout todos los dispositivos
         [HttpPost("logout-all")]
         [Authorize]
@@ -159,9 +190,7 @@ namespace PA_BACKEND.Controllers
         {
             try
             {
-                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
-                
-                if (userIdClaim == null || !int.TryParse(userIdClaim.Value ?? "", out var userId))
+                if (!TryGetUserId(out var userId))
                 {
                     return Unauthorized(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.TokenInvalid));
                 }

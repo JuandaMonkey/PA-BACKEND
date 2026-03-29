@@ -1,19 +1,26 @@
-using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
 
 namespace PA_BACKEND.Middleware
 {
+    /// <summary>
+    /// middleware para corregir headers de autorización.
+    /// flujo: verifica si falta 'Bearer ' en el header -> valida formato jwt -> agrega prefijo si es válido
+    /// </summary>
     public class AuthorizationHeaderMiddleware
     {
         private readonly RequestDelegate _next;
-        private readonly ILogger<AuthorizationHeaderMiddleware> _logger;
 
-        public AuthorizationHeaderMiddleware(RequestDelegate next, ILogger<AuthorizationHeaderMiddleware> logger)
+        public AuthorizationHeaderMiddleware(RequestDelegate next)
         {
             _next = next;
-            _logger = logger;
         }
 
+        /// <summary>
+        /// procesa la solicitud y corrige el header de autorización si es necesario.
+        /// flujo: extrae header -> verifica si falta 'Bearer ' -> valida formato jwt -> agrega prefijo
+        /// </summary>
+        /// <param name="context">contexto http actual</param>
+        #region procesar solicitud
         public async Task InvokeAsync(HttpContext context)
         {
             var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
@@ -31,14 +38,21 @@ namespace PA_BACKEND.Middleware
                 // verificar si parece un jwt (formato base64url con 3 partes)
                 if (IsValidJwtFormat(authHeader))
                 {
-                    _logger.LogDebug("Agregando 'Bearer ' al header Authorization");
                     context.Request.Headers["Authorization"] = $"Bearer {authHeader}";
                 }
             }
 
             await _next(context);
         }
+        #endregion
 
+        /// <summary>
+        /// valida si un token tiene formato jwt válido.
+        /// flujo: divide token en 3 partes -> verifica longitud mínima de cada parte
+        /// </summary>
+        /// <param name="token">token a validar</param>
+        /// <returns>true si tiene formato jwt válido, false si no</returns>
+        #region validar formato jwt
         private bool IsValidJwtFormat(string token)
         {
             // jwt tiene 3 partes separadas por puntos
@@ -49,9 +63,13 @@ namespace PA_BACKEND.Middleware
             // verificar que las partes tengan longitud razonable
             return parts[0].Length > 10 && parts[1].Length > 10 && parts[2].Length > 10;
         }
+        #endregion
     }
 
-    // extension method para registrar el middleware
+    /// <summary>
+    /// extensión para registrar middleware de corrección de headers de autorización.
+    /// </summary>
+    #region extensiones para registrar middleware
     public static class AuthorizationHeaderMiddlewareExtensions
     {
         public static IApplicationBuilder UseAuthorizationHeaderFix(this IApplicationBuilder builder)
@@ -59,4 +77,5 @@ namespace PA_BACKEND.Middleware
             return builder.UseMiddleware<AuthorizationHeaderMiddleware>();
         }
     }
+    #endregion
 }

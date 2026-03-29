@@ -4,27 +4,19 @@ namespace PA_BACKEND.DTOs.Common
 {
     public class GatewayRequestDTO
     {
-        /// <summary>
-        /// Identificador del endpoint a invocar (ej: "auth_login", "auth_register")
-        /// </summary>
+        // identificador del endpoint (ej: "auth_login", "auth_register")
         [JsonPropertyName("endpoint")]
         public string Endpoint { get; set; } = string.Empty;
 
-        /// <summary>
-        /// Timestamp encriptado para validación anti-replay (exp)
-        /// </summary>
+        // timestamp encriptado para validación anti-replay (exp)
         [JsonPropertyName("exp")]
         public string? Exp { get; set; }
 
-        /// <summary>
-        /// Token de autorización (para endpoints protegidos, opcional si se envía en header)
-        /// </summary>
+        // token de autorización (para endpoints protegidos, opcional si se envía en header)
         [JsonPropertyName("token")]
         public string? Token { get; set; }
 
-        /// <summary>
-        /// Datos específicos del endpoint (estructura varía según el endpoint)
-        /// </summary>
+        // datos específicos del endpoint (estructura varía según el endpoint)
         [JsonPropertyName("data")]
         public System.Text.Json.JsonElement Data { get; set; }
     }
