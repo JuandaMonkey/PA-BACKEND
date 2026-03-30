@@ -55,6 +55,13 @@ namespace PA_BACKEND.DTOs.Common
                 Name = "Cerrar sesión en todos los dispositivos",
                 RequiresAuth = true,
                 RequiresDecryption = false
+            },
+            ["auth_session_info"] = new RouteDefinition
+            {
+                Key = "auth_session_info",
+                Name = "Obtener información de sesión",
+                RequiresAuth = true,
+                RequiresDecryption = false
             }
         };
 

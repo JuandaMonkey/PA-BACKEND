@@ -20,10 +20,12 @@ namespace PA_BACKEND.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthRepository _authRepository;
+        private readonly ICryptoRepository _cryptoRepository;
 
-        public AuthController(IAuthRepository authRepository)
+        public AuthController(IAuthRepository authRepository, ICryptoRepository cryptoRepository)
         {
             _authRepository = authRepository;
+            _cryptoRepository = cryptoRepository;
         }
 
         /// <summary>
@@ -137,6 +139,7 @@ namespace PA_BACKEND.Controllers
         #region obtener userid del token
         private bool TryGetUserId(out int userId)
         {
+            userId = 0;
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             
             if (userIdClaim == null || !int.TryParse(userIdClaim.Value ?? "", out userId))
@@ -197,6 +200,51 @@ namespace PA_BACKEND.Controllers
 
                 await _authRepository.RevokeAllUserSessionsAsync(userId);
                 return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevokedAll));
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, ResponseAPIHelper.Fail(SecureMessages.InternalServerError, ErrorCodes.InternalError));
+            }
+        }
+        #endregion
+
+        /// <summary>
+        /// obtiene información de sesión del usuario autenticado.
+        /// flujo: extrae userid del token jwt -> obtiene información -> encripta datos sensibles -> retorna respuesta
+        /// </summary>
+        /// <returns>información de sesión con datos sensibles encriptados</returns>
+        #region obtener información de sesión
+        [HttpPost("session-information")]
+        [Authorize]
+        public async Task<IActionResult> GetSessionInformation()
+        {
+            try
+            {
+                if (!TryGetUserId(out var userId))
+                {
+                    return Unauthorized(ResponseAPIHelper.Fail(SecureMessages.InvalidToken, ErrorCodes.TokenInvalid));
+                }
+
+                var sessionInfo = await _authRepository.GetSessionInformationAsync(userId);
+
+                var response = new SessionInformationResponseDTO
+                {
+                    FirstName = sessionInfo.FirstName,
+                    LastName = sessionInfo.LastName,
+                    Email = _cryptoRepository.Encrypt(sessionInfo.Email),
+                    Phone = _cryptoRepository.Encrypt(sessionInfo.Phone),
+                    CreatedAt = _cryptoRepository.Encrypt(sessionInfo.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss"))
+                };
+
+                return Ok(ResponseAPIHelper.SuccessResult(response, "Información de sesión obtenida"));
+            }
+            catch (ArgumentException)
+            {
+                return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidRequest, ErrorCodes.ValidationError));
+            }
+            catch (InvalidOperationException)
+            {
+                return NotFound(ResponseAPIHelper.Fail(SecureMessages.InvalidRequest, ErrorCodes.ValidationError));
             }
             catch (Exception)
             {

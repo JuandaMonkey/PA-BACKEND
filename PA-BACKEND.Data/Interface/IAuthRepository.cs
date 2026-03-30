@@ -18,5 +18,8 @@ namespace PA_BACKEND.Data.Interface
 
         // método para cerrar sesión
         Task LogoutAsync(int userId, string accessToken);
+
+        // método para obtener información de sesión del usuario
+        Task<SessionInformationDTO> GetSessionInformationAsync(int userId);
     }
 }

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PA-BACKEND.Model")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+892601a10cefeb9eeb5ee4375e32c0c9e8243a70")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ec0a8d3f8dfd79cd998c4f2efb7a7dc11be5e368")]
 [assembly: System.Reflection.AssemblyProductAttribute("PA-BACKEND.Model")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PA-BACKEND.Model")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

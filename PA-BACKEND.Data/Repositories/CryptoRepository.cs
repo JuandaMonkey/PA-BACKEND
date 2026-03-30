@@ -28,6 +28,52 @@ namespace PA_BACKEND.Data.Repositories
         }
 
         /// <summary>
+        /// encripta una cadena a base64 usando AES-GCM.
+        /// flujo: convierte string a bytes -> genera iv -> encripta -> retorna base64
+        /// </summary>
+        /// <param name="plainText">cadena a encriptar</param>
+        /// <returns>cadena encriptada en base64 o string vacío si es nulo/vacío</returns>
+        #region encriptar datos
+        public string Encrypt(string plainText)
+        {
+            if (string.IsNullOrEmpty(plainText))
+                return plainText;
+
+            try
+            {
+                var plaintextBytes = Encoding.UTF8.GetBytes(plainText);
+                var iv = new byte[12];
+                RandomNumberGenerator.Fill(iv);
+                
+                var ciphertextBuffer = ArrayPool<byte>.Shared.Rent(plaintextBytes.Length);
+                var tagBuffer = ArrayPool<byte>.Shared.Rent(16);
+                
+                try
+                {
+                    using var aes = new AesGcm(_key, 16);
+                    aes.Encrypt(iv, plaintextBytes.AsSpan(), ciphertextBuffer.AsSpan(0, plaintextBytes.Length), tagBuffer.AsSpan(0, 16));
+                    
+                    var result = new byte[12 + plaintextBytes.Length + 16];
+                    Buffer.BlockCopy(iv, 0, result, 0, 12);
+                    Buffer.BlockCopy(ciphertextBuffer, 0, result, 12, plaintextBytes.Length);
+                    Buffer.BlockCopy(tagBuffer, 0, result, 12 + plaintextBytes.Length, 16);
+                    
+                    return Convert.ToBase64String(result);
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(ciphertextBuffer, true);
+                    ArrayPool<byte>.Shared.Return(tagBuffer, true);
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new CryptographicException("Encryption failed", ex);
+            }
+        }
+        #endregion
+
+        /// <summary>
         /// desencripta una cadena en base64 usando AES-GCM.
         /// flujo: convierte base64 a bytes -> extrae iv, tag y ciphertext -> desencripta -> retorna string
         /// </summary>

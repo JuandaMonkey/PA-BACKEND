@@ -20,7 +20,6 @@ namespace PA_BACKEND.Controllers
     {
         private readonly IGatewayRepository _gatewayRepository;
         private readonly ICryptoRepository _cryptoRepository;
-        private readonly ILogger<GatewayController> _logger;
 
         public GatewayController(
             IGatewayRepository gatewayRepository,
@@ -80,21 +79,21 @@ namespace PA_BACKEND.Controllers
                 // 5. enrutar al handler correspondiente
                 return await RouteRequest(request, route);
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message, ErrorCodes.ValidationError));
+                return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidRequest, ErrorCodes.ValidationError));
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                return BadRequest(ResponseAPIHelper.Fail(ex.Message, ErrorCodes.AuthenticationFailed));
+                return BadRequest(ResponseAPIHelper.Fail(SecureMessages.InvalidRequest, ErrorCodes.AuthenticationFailed));
             }
-            catch (CryptographicException ex)
+            catch (CryptographicException)
             {
                 return BadRequest(ResponseAPIHelper.Fail(
                     "Error de desencriptación", 
                     ErrorCodes.AuthenticationFailed));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return StatusCode(500, ResponseAPIHelper.Fail(
                     SecureMessages.InternalServerError, 
@@ -152,6 +151,9 @@ namespace PA_BACKEND.Controllers
                 case "auth_logout_all":
                     return await HandleAuthLogoutAll();
                     
+                case "auth_session_info":
+                    return await HandleAuthSessionInfo();
+                    
                 default:
                     return StatusCode(500, ResponseAPIHelper.Fail(
                         "Configuración de ruta incompleta", 
@@ -171,7 +173,6 @@ namespace PA_BACKEND.Controllers
         {
             var emailEncrypted = data.GetProperty("email").GetString();
             var passwordEncrypted = data.GetProperty("password").GetString();
-            var expEncrypted = data.GetProperty("exp")?.GetString();
 
             if (string.IsNullOrEmpty(emailEncrypted) || string.IsNullOrEmpty(passwordEncrypted))
             {
@@ -179,10 +180,6 @@ namespace PA_BACKEND.Controllers
                     "Credenciales requeridas", 
                     ErrorCodes.ValidationError));
             }
-
-            // desencriptar y validar timestamp
-            var expDecrypted = _cryptoRepository.Decrypt(expEncrypted ?? "");
-            _cryptoRepository.ValidateTimestamp(expDecrypted, maxMinutes: 5);
 
             // desencriptar credenciales
             var email = _cryptoRepository.Decrypt(emailEncrypted);
@@ -194,7 +191,7 @@ namespace PA_BACKEND.Controllers
                 Password = password
             };
 
-            var result = await _gatewayService.AuthLoginAsync(requestLoginDTO);
+            var result = await _gatewayRepository.AuthLoginAsync(emailEncrypted, passwordEncrypted);
             return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.LoginSuccess));
         }
         #endregion
@@ -216,7 +213,7 @@ namespace PA_BACKEND.Controllers
                     ErrorCodes.ValidationError));
             }
 
-            var result = await _gatewayService.AuthRegisterAsync(cryptoDto);
+            var result = await _gatewayRepository.AuthRegisterAsync(cryptoDto);
             return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.RegistrationSuccess));
         }
         #endregion
@@ -239,7 +236,7 @@ namespace PA_BACKEND.Controllers
                     ErrorCodes.ValidationError));
             }
 
-            var result = await _gatewayService.AuthRefreshAsync(refreshTokenEncrypted);
+            var result = await _gatewayRepository.AuthRefreshAsync(refreshTokenEncrypted);
             return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.RefreshSuccess));
         }
         #endregion
@@ -265,7 +262,7 @@ namespace PA_BACKEND.Controllers
                     ErrorCodes.ValidationError));
             }
             
-            await _gatewayService.AuthLogoutAsync(userId, accessToken);
+            await _gatewayRepository.AuthLogoutAsync(userId, accessToken);
             return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevoked));
         }
         #endregion
@@ -281,8 +278,24 @@ namespace PA_BACKEND.Controllers
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             var userId = int.Parse(userIdClaim!.Value);
             
-            await _gatewayService.AuthLogoutAllAsync(userId);
+            await _gatewayRepository.AuthLogoutAllAsync(userId);
             return Ok(ResponseAPIHelper.Success(SecureMessages.SessionRevokedAll));
+        }
+        #endregion
+
+        /// <summary>
+        /// procesa solicitud de información de sesión a través del gateway.
+        /// flujo: extrae userid del token jwt -> delega a gateway service -> retorna respuesta con datos encriptados
+        /// </summary>
+        /// <returns>información de sesión con datos sensibles encriptados</returns>
+        #region gestion de información de sesión
+        private async Task<IActionResult> HandleAuthSessionInfo()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            var userId = int.Parse(userIdClaim!.Value);
+            
+            var result = await _gatewayRepository.AuthSessionInfoAsync(userId);
+            return Ok(ResponseAPIHelper.SuccessResult(result, "Información de sesión obtenida"));
         }
         #endregion
     }

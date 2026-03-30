@@ -1,5 +1,6 @@
 using PA_BACKEND.DTOs.Auth;
 // interfaces
+using Microsoft.Extensions.Logging;
 using PA_BACKEND.Data.Interface;
 
 namespace PA_BACKEND.Data.Repositories
@@ -12,13 +13,16 @@ namespace PA_BACKEND.Data.Repositories
     {
         private readonly IAuthRepository _authRepository;
         private readonly ICryptoRepository _cryptoRepository;
+        private readonly ILogger<GatewayRepository> _logger;
 
         public GatewayRepository(
             IAuthRepository authRepository,
-            ICryptoRepository cryptoRepository)
+            ICryptoRepository cryptoRepository,
+            ILogger<GatewayRepository> logger)
         {
             _authRepository = authRepository;
             _cryptoRepository = cryptoRepository;
+            _logger = logger;
         }
 
         /// <summary>
@@ -130,7 +134,26 @@ namespace PA_BACKEND.Data.Repositories
             int userId, 
             CancellationToken cancellationToken = default)
         {
+            _logger.LogDebug("[Gateway] Processing auth_logout_all for user {UserId}", userId);
             await _authRepository.RevokeAllUserSessionsAsync(userId);
+        }
+
+        public async Task<SessionInformationResponseDTO> AuthSessionInfoAsync(
+            int userId, 
+            CancellationToken cancellationToken = default)
+        {
+            _logger.LogDebug("[Gateway] Processing auth_session_info for user {UserId}", userId);
+
+            var sessionInfo = await _authRepository.GetSessionInformationAsync(userId);
+
+            return new SessionInformationResponseDTO
+            {
+                FirstName = sessionInfo.FirstName,
+                LastName = sessionInfo.LastName,
+                Email = _cryptoRepository.Encrypt(sessionInfo.Email),
+                Phone = _cryptoRepository.Encrypt(sessionInfo.Phone),
+                CreatedAt = _cryptoRepository.Encrypt(sessionInfo.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss"))
+            };
         }
         #endregion
     }

@@ -456,5 +456,42 @@ namespace PA_BACKEND.Data.Repositories
             }
         }
         #endregion
+
+        /// <summary>
+        /// obtiene información de sesión del usuario.
+        /// flujo: valida id -> conecta a base de datos -> ejecuta función -> mapea resultado
+        /// </summary>
+        /// <param name="userId">id del usuario</param>
+        /// <returns>información de sesión del usuario</returns>
+        #region obtener información de sesión
+        public async Task<SessionInformationDTO> GetSessionInformationAsync(int userId)
+        {
+            if (userId <= 0)
+                throw new ArgumentException("ID de usuario inválido");
+
+            try
+            {
+                using var connection = GetConnection();
+                await connection.OpenAsync();
+
+                var parameters = new DynamicParameters();
+                parameters.Add("p_user_id", userId, DbType.Int32);
+
+                var result = await connection.QueryFirstOrDefaultAsync<SessionInformationDTO>(
+                    "SELECT first_name AS FirstName, last_name AS LastName, email AS Email, phone AS Phone, created_at AS CreatedAt FROM public.fun_obtener_informacion_sesion_usuario(@p_user_id)",
+                    parameters
+                );
+
+                if (result == null)
+                    throw new InvalidOperationException("Usuario no encontrado");
+
+                return result;
+            }
+            catch (Exception ex) when (ex is not ArgumentException && ex is not InvalidOperationException)
+            {
+                throw new InvalidOperationException(SecureMessages.InternalServerError);
+            }
+        }
+        #endregion
     }
 }
