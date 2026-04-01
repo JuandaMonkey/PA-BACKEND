@@ -181,16 +181,6 @@ namespace PA_BACKEND.Controllers
                     ErrorCodes.ValidationError));
             }
 
-            // desencriptar credenciales
-            var email = _cryptoRepository.Decrypt(emailEncrypted);
-            var password = _cryptoRepository.Decrypt(passwordEncrypted);
-
-            var requestLoginDTO = new RequestLoginDTO
-            {
-                Email = email,
-                Password = password
-            };
-
             var result = await _gatewayRepository.AuthLoginAsync(emailEncrypted, passwordEncrypted);
             return Ok(ResponseAPIHelper.SuccessResult(result, SecureMessages.LoginSuccess));
         }
