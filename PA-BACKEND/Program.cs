@@ -1,3 +1,4 @@
+using PA_BACKEND.Data;
 using PA_BACKEND.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -82,6 +83,10 @@ builder.Services.AddScoped<PA_BACKEND.Data.Interface.IAuthRepository, PA_BACKEND
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.ITokenRepository, PA_BACKEND.Data.Repositories.TokenRepository>();
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.ICryptoRepository, PA_BACKEND.Data.Repositories.CryptoRepository>();
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.IGatewayRepository, PA_BACKEND.Data.Repositories.GatewayRepository>();
+
+builder.Services.AddSingleton<PostgreSQLConfiguration>();
+builder.Services.AddScoped<UsuarioService>();
+builder.Services.AddScoped<MascotaService>();
 
 // database configuration
 builder.Services.AddSingleton<PA_BACKEND.Data.PostgreSQLConfiguration>();
