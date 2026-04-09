@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PA-BACKEND")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0bbdce0d11faab1bd773e1729ef635424cd0dcc0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0846c4c5ef40bf3bcf363ec6421696b4bb9d1cbf")]
 [assembly: System.Reflection.AssemblyProductAttribute("PA-BACKEND")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PA-BACKEND")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
