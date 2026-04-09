@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using PA_BACKEND.Data;
-using PA_BACKEND.Model;
+using PA_BACKEND.DTOs;
 
 namespace PA_BACKEND.Controllers
 {
@@ -15,25 +15,57 @@ namespace PA_BACKEND.Controllers
             _service = service;
         }
 
-        [HttpGet]
-        public async Task<IActionResult> GetUsuarios()
+        // 🔹 REGISTRO
+        [HttpPost("registro")]
+        public async Task<IActionResult> Registrar(UsuarioDTO dto)
         {
-            var usuarios = await _service.GetUsuarios();
+            try
+            {
+                await _service.RegistrarUsuario(dto);
+                return Ok("Usuario registrado");
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        // 🔹 LISTAR
+        [HttpGet]
+        public async Task<IActionResult> Listar()
+        {
+            var usuarios = await _service.ObtenerUsuarios();
             return Ok(usuarios);
         }
 
-        [HttpPost]
-        public async Task<IActionResult> CrearUsuario(Usuario usuario)
+        // 🔹 EDITAR
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Editar(int id, UsuarioDTO dto)
         {
-            await _service.CrearUsuario(usuario);
-            return Ok();
+            try
+            {
+                await _service.EditarUsuario(id, dto);
+                return Ok("Usuario actualizado");
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
+        // 🔹 ELIMINAR
         [HttpDelete("{id}")]
-        public async Task<IActionResult> EliminarUsuario(int id)
+        public async Task<IActionResult> Eliminar(int id)
         {
-            await _service.EliminarUsuario(id);
-            return Ok();
+            try
+            {
+                await _service.EliminarUsuario(id);
+                return Ok("Usuario eliminado");
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }

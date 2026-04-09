@@ -75,7 +75,7 @@
   },
   {
     "ContainingType": "PA_BACKEND.Controllers.UsuariosController",
-    "Method": "GetUsuarios",
+    "Method": "Listar",
     "RelativePath": "api/Usuarios",
     "HttpMethod": "GET",
     "IsController": true,
@@ -85,15 +85,20 @@
   },
   {
     "ContainingType": "PA_BACKEND.Controllers.UsuariosController",
-    "Method": "CrearUsuario",
-    "RelativePath": "api/Usuarios",
-    "HttpMethod": "POST",
+    "Method": "Editar",
+    "RelativePath": "api/Usuarios/{id}",
+    "HttpMethod": "PUT",
     "IsController": true,
     "Order": 0,
     "Parameters": [
       {
-        "Name": "usuario",
-        "Type": "PA_BACKEND.Model.Usuario",
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "dto",
+        "Type": "PA_BACKEND.DTOs.UsuarioDTO",
         "IsRequired": true
       }
     ],
@@ -101,7 +106,7 @@
   },
   {
     "ContainingType": "PA_BACKEND.Controllers.UsuariosController",
-    "Method": "EliminarUsuario",
+    "Method": "Eliminar",
     "RelativePath": "api/Usuarios/{id}",
     "HttpMethod": "DELETE",
     "IsController": true,
@@ -110,6 +115,22 @@
       {
         "Name": "id",
         "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "PA_BACKEND.Controllers.UsuariosController",
+    "Method": "Registrar",
+    "RelativePath": "api/Usuarios/registro",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "PA_BACKEND.DTOs.UsuarioDTO",
         "IsRequired": true
       }
     ],

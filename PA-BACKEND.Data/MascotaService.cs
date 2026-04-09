@@ -35,7 +35,8 @@ namespace PA_BACKEND.Data
                     Size = reader.IsDBNull(5) ? null : reader.GetString(5),
                     Gender = reader.IsDBNull(6) ? null : reader.GetString(6),
                     Description = reader.IsDBNull(7) ? null : reader.GetString(7),
-                    StatusId = reader.GetInt32(8)
+                    StatusId = reader.GetInt32(8),
+                    Img = reader.IsDBNull(reader.GetOrdinal("img")) ? null : reader.GetString(reader.GetOrdinal("img"))
                 });
             }
 
@@ -50,8 +51,8 @@ namespace PA_BACKEND.Data
 
             var cmd = new NpgsqlCommand(@"
                 INSERT INTO pets 
-                (name, species, breed, age, size, gender, description, status_id) 
-                VALUES (@name, @species, @breed, @age, @size, @gender, @desc, @status)", conn);
+                (name, species, breed, age, size, gender, description, status_id, img) 
+                VALUES (@name, @species, @breed, @age, @size, @gender, @desc, @status, @img)", conn);
 
             cmd.Parameters.AddWithValue("@name", mascota.Name);
             cmd.Parameters.AddWithValue("@species", mascota.Species);
@@ -61,6 +62,7 @@ namespace PA_BACKEND.Data
             cmd.Parameters.AddWithValue("@gender", mascota.Gender ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@desc", mascota.Description ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@status", mascota.StatusId);
+            cmd.Parameters.AddWithValue("@img", mascota.Img ?? (object)DBNull.Value);
 
             await cmd.ExecuteNonQueryAsync();
         }
@@ -81,6 +83,7 @@ namespace PA_BACKEND.Data
                     gender = @gender,
                     description = @desc,
                     status_id = @status,
+                    img = @img,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = @id", conn);
 
@@ -93,6 +96,7 @@ namespace PA_BACKEND.Data
             cmd.Parameters.AddWithValue("@gender", mascota.Gender ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@desc", mascota.Description ?? (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@status", mascota.StatusId);
+            cmd.Parameters.AddWithValue("@img", mascota.Img ?? (object)DBNull.Value);
 
             await cmd.ExecuteNonQueryAsync();
         }
