@@ -44,11 +44,16 @@
   {
     "ContainingType": "PA_BACKEND.Controllers.MascotasController",
     "Method": "Put",
-    "RelativePath": "api/Mascotas",
+    "RelativePath": "api/Mascotas/{id}",
     "HttpMethod": "PUT",
     "IsController": true,
     "Order": 0,
     "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
       {
         "Name": "mascota",
         "Type": "Mascota",
@@ -71,6 +76,16 @@
         "IsRequired": true
       }
     ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "PA_BACKEND.Controllers.PetStatusController",
+    "Method": "Listar",
+    "RelativePath": "api/PetStatus",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
     "ReturnTypes": []
   },
   {

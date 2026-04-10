@@ -3,12 +3,24 @@
   "WorkspaceRootPath": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{B776759F-DB69-0349-D453-913721EDB3F0}|PA-BACKEND.Model\\PA-BACKEND.Model.csproj|c:\\users\\jesus\\onedrive\\desktop\\api\\pa-backend\\pa-backend.model\\mascota.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{B776759F-DB69-0349-D453-913721EDB3F0}|PA-BACKEND.Model\\PA-BACKEND.Model.csproj|solutionrelative:pa-backend.model\\mascota.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{30B49F68-E911-4114-BE28-E457D7E14384}|PA-BACKEND\\PA-BACKEND.csproj|c:\\users\\jesus\\onedrive\\desktop\\api\\pa-backend\\pa-backend\\controllers\\mascotascontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{30B49F68-E911-4114-BE28-E457D7E14384}|PA-BACKEND\\PA-BACKEND.csproj|solutionrelative:pa-backend\\controllers\\mascotascontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{EBA897BE-B33C-884E-9938-7E41F41020BF}|PA-BACKEND.Data\\PA-BACKEND.Data.csproj|c:\\users\\jesus\\onedrive\\desktop\\api\\pa-backend\\pa-backend.data\\mascotaservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{EBA897BE-B33C-884E-9938-7E41F41020BF}|PA-BACKEND.Data\\PA-BACKEND.Data.csproj|solutionrelative:pa-backend.data\\mascotaservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{30B49F68-E911-4114-BE28-E457D7E14384}|PA-BACKEND\\PA-BACKEND.csproj|c:\\users\\jesus\\onedrive\\desktop\\api\\pa-backend\\pa-backend\\controllers\\petstatuscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{30B49F68-E911-4114-BE28-E457D7E14384}|PA-BACKEND\\PA-BACKEND.csproj|solutionrelative:pa-backend\\controllers\\petstatuscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{EBA897BE-B33C-884E-9938-7E41F41020BF}|PA-BACKEND.Data\\PA-BACKEND.Data.csproj|c:\\users\\jesus\\onedrive\\desktop\\api\\pa-backend\\pa-backend.data\\petstatusservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{EBA897BE-B33C-884E-9938-7E41F41020BF}|PA-BACKEND.Data\\PA-BACKEND.Data.csproj|solutionrelative:pa-backend.data\\petstatusservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{24C0EB5E-80C7-FAA7-0C33-F61354D7283B}|PA-BACKEND.DTOs\\PA-BACKEND.DTOs.csproj|c:\\users\\jesus\\onedrive\\desktop\\api\\pa-backend\\pa-backend.dtos\\petstatusdto.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{24C0EB5E-80C7-FAA7-0C33-F61354D7283B}|PA-BACKEND.DTOs\\PA-BACKEND.DTOs.csproj|solutionrelative:pa-backend.dtos\\petstatusdto.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{30B49F68-E911-4114-BE28-E457D7E14384}|PA-BACKEND\\PA-BACKEND.csproj|c:\\users\\jesus\\onedrive\\desktop\\api\\pa-backend\\pa-backend\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{30B49F68-E911-4114-BE28-E457D7E14384}|PA-BACKEND\\PA-BACKEND.csproj|solutionrelative:pa-backend\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -18,32 +30,71 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 0,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "MascotaService.cs",
-              "DocumentMoniker": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND.Data\\MascotaService.cs",
-              "RelativeDocumentMoniker": "PA-BACKEND.Data\\MascotaService.cs",
-              "ToolTip": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND.Data\\MascotaService.cs",
-              "RelativeToolTip": "PA-BACKEND.Data\\MascotaService.cs",
-              "ViewState": "AgIAAEYAAAAAAAAAAAA5wGAAAABeAAAAAAAAAA==",
+              "DocumentIndex": 0,
+              "Title": "MascotasController.cs",
+              "DocumentMoniker": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND\\Controllers\\MascotasController.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND\\Controllers\\MascotasController.cs",
+              "ToolTip": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND\\Controllers\\MascotasController.cs",
+              "RelativeToolTip": "PA-BACKEND\\Controllers\\MascotasController.cs",
+              "ViewState": "AgIAABYAAAAAAAAAAAAiwCIAAAAHAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-04-09T03:43:13.626Z",
+              "WhenOpened": "2026-04-10T01:06:18.726Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "Mascota.cs",
-              "DocumentMoniker": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND.Model\\Mascota.cs",
-              "RelativeDocumentMoniker": "PA-BACKEND.Model\\Mascota.cs",
-              "ToolTip": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND.Model\\Mascota.cs",
-              "RelativeToolTip": "PA-BACKEND.Model\\Mascota.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAArAAAAAAAAAA==",
+              "DocumentIndex": 4,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND\\Program.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND\\Program.cs",
+              "ToolTip": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND\\Program.cs",
+              "RelativeToolTip": "PA-BACKEND\\Program.cs",
+              "ViewState": "AgIAAEIAAAAAAAAAAAAAAFoAAAAvAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-04-09T03:42:46.231Z",
+              "WhenOpened": "2026-04-09T19:40:13.523Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "PetStatusDto.cs",
+              "DocumentMoniker": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND.DTOs\\PetStatusDto.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND.DTOs\\PetStatusDto.cs",
+              "ToolTip": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND.DTOs\\PetStatusDto.cs",
+              "RelativeToolTip": "PA-BACKEND.DTOs\\PetStatusDto.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-09T19:35:55.581Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "PetStatusController.cs",
+              "DocumentMoniker": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND\\Controllers\\PetStatusController.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND\\Controllers\\PetStatusController.cs",
+              "ToolTip": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND\\Controllers\\PetStatusController.cs",
+              "RelativeToolTip": "PA-BACKEND\\Controllers\\PetStatusController.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABQAAAA6AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-09T19:32:32.087Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "PetStatusService.cs",
+              "DocumentMoniker": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND.Data\\PetStatusService.cs",
+              "RelativeDocumentMoniker": "PA-BACKEND.Data\\PetStatusService.cs",
+              "ToolTip": "C:\\Users\\Jesus\\OneDrive\\Desktop\\API\\PA-BACKEND\\PA-BACKEND.Data\\PetStatusService.cs",
+              "RelativeToolTip": "PA-BACKEND.Data\\PetStatusService.cs",
+              "ViewState": "AgIAAA0AAAAAAAAAAAAQwBgAAAAYAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-09T19:29:19.156Z",
               "EditorCaption": ""
             }
           ]

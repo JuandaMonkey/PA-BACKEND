@@ -88,6 +88,8 @@ builder.Services.AddSingleton<PostgreSQLConfiguration>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<MascotaService>();
 
+builder.Services.AddScoped<PetStatusService>();
+
 // database configuration
 builder.Services.AddSingleton<PA_BACKEND.Data.PostgreSQLConfiguration>();
 builder.Services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(builder.Configuration);

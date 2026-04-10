@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PA-BACKEND.DTOs")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0bbdce0d11faab1bd773e1729ef635424cd0dcc0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3acbf1284a4ff9f23a7e44f105a2f73913d8f4b8")]
 [assembly: System.Reflection.AssemblyProductAttribute("PA-BACKEND.DTOs")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PA-BACKEND.DTOs")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

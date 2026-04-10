@@ -76,10 +76,24 @@
             "description": "Success"
           }
         }
-      },
+      }
+    },
+    "/api/Mascotas/{id}": {
       "put": {
         "tags": [
           "Mascotas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "style": "simple",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
         ],
         "requestBody": {
           "content": {
@@ -105,9 +119,7 @@
             "description": "Success"
           }
         }
-      }
-    },
-    "/api/Mascotas/{id}": {
+      },
       "delete": {
         "tags": [
           "Mascotas"
@@ -123,6 +135,18 @@
               "format": "int32"
             }
           }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/PetStatus": {
+      "get": {
+        "tags": [
+          "PetStatus"
         ],
         "responses": {
           "200": {

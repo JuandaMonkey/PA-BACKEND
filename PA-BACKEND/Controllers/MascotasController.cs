@@ -29,9 +29,12 @@ namespace PA_BACKEND.Controllers
             return Ok();
         }
 
-        [HttpPut]
-        public async Task<IActionResult> Put(Mascota mascota)
+        [HttpPut("{id}")] 
+        public async Task<IActionResult> Put(int id, [FromBody] Mascota mascota)
         {
+       
+            mascota.Id = id;
+
             await _service.ActualizarMascota(mascota);
             return Ok();
         }
