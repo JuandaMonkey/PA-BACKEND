@@ -3,9 +3,11 @@ using NpgsqlTypes;
 using BCrypt.Net;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Http;
 using System.Data;
 // dtos
 using PA_BACKEND.DTOs.Auth;
+using PA_BACKEND.DTOs.AuditLog;
 using PA_BACKEND.DTOs.Common;
 // interfaces
 using PA_BACKEND.Data.Interface;
@@ -22,16 +24,43 @@ namespace PA_BACKEND.Data.Repositories
         private readonly PostgreSQLConfiguration _configuration;
         private readonly IConfiguration _appConfiguration;
         private readonly ITokenRepository _tokenRepository;
+        private readonly IAuditLogRepository _auditLogRepository;
+        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly bool _isDevelopment;
 
-        public AuthRepository(PostgreSQLConfiguration configuration, IConfiguration appConfiguration, ITokenRepository tokenRepository)
+        public AuthRepository(PostgreSQLConfiguration configuration, IConfiguration appConfiguration, ITokenRepository tokenRepository, IAuditLogRepository auditLogRepository, IHttpContextAccessor httpContextAccessor)
         {
             _configuration = configuration;
             _appConfiguration = appConfiguration;
             _tokenRepository = tokenRepository;
+            _auditLogRepository = auditLogRepository;
+            _httpContextAccessor = httpContextAccessor;
             _connection = new NpgsqlConnection(configuration.GetConnection().ConnectionString);
             _isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
         }
+
+        // obtiene la dirección ip del cliente desde el http context
+        #region obtener ip del cliente
+        private string GetClientIpAddress()
+        {
+            var context = _httpContextAccessor.HttpContext;
+            if (context == null) return "unknown";
+            
+            var ip = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (string.IsNullOrEmpty(ip))
+            {
+                ip = context.Connection.RemoteIpAddress?.ToString();
+            }
+            
+            // mapear IPv6 localhost a IPv4 para consistencia
+            if (ip == "::1" || ip == "::1/128" || ip == "0:0:0:0:0:0:0:1")
+            {
+                ip = "127.0.0.1";
+            }
+            
+            return ip ?? "unknown";
+        }
+        #endregion
 
         protected NpgsqlConnection GetConnection()
             => new NpgsqlConnection(_configuration.GetConnection().ConnectionString);
@@ -65,11 +94,17 @@ namespace PA_BACKEND.Data.Repositories
                 string.IsNullOrWhiteSpace(registerUserDTO.LastName))
                 throw new ArgumentException("Campos requeridos");
 
+            // variables para datos entre bloques
+            int userId = 0;
+            string? accessToken = null;
+            string? refreshToken = null;
+            string clientIp = GetClientIpAddress();
+
             try
             {
                 var normalizedEmail = NormalizeEmail(registerUserDTO.Email);
                 string hashedPassword = BCrypt.Net.BCrypt.HashPassword(registerUserDTO.Password);
-                string refreshToken = _tokenRepository.GenerateRefreshToken();
+                refreshToken = _tokenRepository.GenerateRefreshToken();
 
                 using var connection = GetConnection();
                 await connection.OpenAsync();
@@ -103,20 +138,17 @@ namespace PA_BACKEND.Data.Repositories
                     if (dbResult.UserId <= 0)
                         throw new InvalidOperationException("No se pudo registrar el usuario.");
 
-                    await StoreRefreshTokenAsync(dbResult.UserId, refreshToken, connection, transaction);
+                    userId = dbResult.UserId;
 
-                    string accessToken = _tokenRepository.GenerateAccessToken(
-                        dbResult.UserId,
+                    await StoreRefreshTokenAsync(userId, refreshToken, connection, transaction);
+
+                    accessToken = _tokenRepository.GenerateAccessToken(
+                        userId,
                         "ADOPTANTE",
                         _tokenRepository.ExtractTokenId(refreshToken)
                     );
 
                     await transaction.CommitAsync();
-
-                    return new ResponseLoginDTO {
-                        AccessToken  = accessToken,
-                        RefreshToken = refreshToken
-                    };
                 }
                 catch
                 {
@@ -128,6 +160,21 @@ namespace PA_BACKEND.Data.Repositories
             {
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
+
+            // log de auditoría fuera de la transacción
+            await _auditLogRepository.InsertAuditLogAsync(new InsertAuditLogDTO
+            {
+                UserId = userId,
+                Action = "REGISTER_SUCCESS",
+                EntityType = "users",
+                EntityId = userId,
+                IpAddress = clientIp
+            });
+
+            return new ResponseLoginDTO {
+                AccessToken  = accessToken!,
+                RefreshToken = refreshToken!
+            };
         }
         #endregion
 
@@ -147,6 +194,13 @@ namespace PA_BACKEND.Data.Repositories
                 string.IsNullOrWhiteSpace(requestLoginDTO.Password))
                 throw new ArgumentException("Email y contraseña requeridos");
 
+            // variables para datos entre bloques
+            int userId = 0;
+            string? accessToken = null;
+            string? refreshToken = null;
+            string clientIp = GetClientIpAddress();
+            string action = "LOGIN_FAILED";
+
             try
             {
                 var normalizedEmail = NormalizeEmail(requestLoginDTO.Email);
@@ -163,35 +217,48 @@ namespace PA_BACKEND.Data.Repositories
                         transaction
                     );
 
-                    // usuario no encontrado o contraseña incorrecta 
+                    // usuario no encontrado
                     if (result == null)
-                        throw new InvalidOperationException(SecureMessages.InvalidCredentials);
+                    {
+                        userId = 0;
+                    }
+                    else
+                    {
+                        userId = (int)result.user_id;
 
-                    bool isPasswordValid = BCrypt.Net.BCrypt.Verify(requestLoginDTO.Password, (string)result.password_hash);
-                    if (!isPasswordValid)
-                        throw new InvalidOperationException(SecureMessages.InvalidCredentials);
+                        bool isPasswordValid = BCrypt.Net.BCrypt.Verify(requestLoginDTO.Password, (string)result.password_hash);
+                        if (!isPasswordValid)
+                        {
+                            // contraseña incorrecta - mantener userId para log
+                        }
+                        else if (!(bool)result.is_active)
+                        {
+                            // usuario inactivo - mantener userId para log
+                        }
+                        else
+                        {
+                            // login exitoso
+                            await RevokeAllUserRefreshTokensAsync(userId, connection, transaction);
 
-                    // verifica que el usuario esté activo después de validar credenciales
-                    if (!(bool)result.is_active)
-                        throw new InvalidOperationException(SecureMessages.InvalidCredentials);
+                            refreshToken = _tokenRepository.GenerateRefreshToken();
+                            await StoreRefreshTokenAsync(userId, refreshToken, connection, transaction);
 
-                    await RevokeAllUserRefreshTokensAsync((int)result.user_id, connection, transaction);
+                            accessToken = _tokenRepository.GenerateAccessToken(
+                                userId,
+                                (string)result.role_name,
+                                _tokenRepository.ExtractTokenId(refreshToken)
+                            );
 
-                    string refreshToken = _tokenRepository.GenerateRefreshToken();
-                    await StoreRefreshTokenAsync((int)result.user_id, refreshToken, connection, transaction);
+                            await transaction.CommitAsync();
+                            action = "LOGIN_SUCCESS";
+                        }
+                    }
 
-                    string accessToken = _tokenRepository.GenerateAccessToken(
-                        (int)result.user_id,
-                        (string)result.role_name,
-                        _tokenRepository.ExtractTokenId(refreshToken)
-                    );
-
-                    await transaction.CommitAsync();
-
-                    return new ResponseLoginDTO {
-                        AccessToken  = accessToken,
-                        RefreshToken = refreshToken
-                    };
+                    // si no fue exitoso, cerrar transacción sin cambios
+                    if (action != "LOGIN_SUCCESS")
+                    {
+                        await transaction.CommitAsync(); // commit vacío para cerrar la transacción limpiamente
+                    }
                 }
                 catch
                 {
@@ -203,6 +270,27 @@ namespace PA_BACKEND.Data.Repositories
             {
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
+
+            // log de auditoría fuera de la transacción (siempre se ejecuta)
+            await _auditLogRepository.InsertAuditLogAsync(new InsertAuditLogDTO
+            {
+                UserId = userId,
+                Action = action,
+                EntityType = "users",
+                EntityId = userId,
+                IpAddress = clientIp
+            });
+
+            // lanzar excepción después de hacer el log
+            if (action == "LOGIN_FAILED")
+            {
+                throw new InvalidOperationException(SecureMessages.InvalidCredentials);
+            }
+
+            return new ResponseLoginDTO {
+                AccessToken  = accessToken!,
+                RefreshToken = refreshToken!
+            };
         }
         #endregion
 
@@ -214,7 +302,7 @@ namespace PA_BACKEND.Data.Repositories
         /// <param name="refreshToken">token a almacenar</param>
         /// <param name="connection">conexión a base de datos</param>
         /// <param name="transaction">transacción opcional</param>
-        #region almacenar refresh token 
+        #region almacenar refresh token
         private async Task StoreRefreshTokenAsync(int userId, string refreshToken, NpgsqlConnection connection, NpgsqlTransaction? transaction = null)
         {
             if (userId <= 0 || string.IsNullOrWhiteSpace(refreshToken))
@@ -264,6 +352,11 @@ namespace PA_BACKEND.Data.Repositories
             if (!Guid.TryParse(tokenId, out var tokenIdGuid) || string.IsNullOrWhiteSpace(randomValue))
                 throw new ArgumentException("Formato de token inválido");
 
+            // variables para log en caso de fallo
+            int userId = 0;
+            string clientIp = GetClientIpAddress();
+            bool refreshFailed = false;
+
             using var connection = GetConnection();
             await connection.OpenAsync();
 
@@ -292,6 +385,8 @@ namespace PA_BACKEND.Data.Repositories
                 if (!isValidHash)
                     throw new InvalidOperationException(SecureMessages.InvalidToken);
 
+                userId = (int)tokenRecord.user_id;
+
                 // revoca el token usado
                 await connection.ExecuteAsync(
                     "select * from public.fun_revoke_refresh_token(@p_token_id)",
@@ -300,13 +395,13 @@ namespace PA_BACKEND.Data.Repositories
                 );
 
                 // enforce límite de dispositivos
-                await RevokeAllUserRefreshTokensAsync((int)tokenRecord.user_id, connection, transaction);
+                await RevokeAllUserRefreshTokensAsync(userId, connection, transaction);
 
                 string newRefreshToken = _tokenRepository.GenerateRefreshToken();
-                await StoreRefreshTokenAsync((int)tokenRecord.user_id, newRefreshToken, connection, transaction);
+                await StoreRefreshTokenAsync(userId, newRefreshToken, connection, transaction);
 
                 string newAccessToken = _tokenRepository.GenerateAccessToken(
-                    (int)tokenRecord.user_id,
+                    userId,
                     (string)tokenRecord.role_name,
                     _tokenRepository.ExtractTokenId(newRefreshToken)
                 );
@@ -321,12 +416,29 @@ namespace PA_BACKEND.Data.Repositories
             catch (Exception ex) when (ex is not ArgumentException && ex is not InvalidOperationException)
             {
                 await transaction.RollbackAsync();
+                refreshFailed = true;
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
             catch
             {
                 await transaction.RollbackAsync();
+                refreshFailed = true;
                 throw;
+            }
+            finally
+            {
+                // solo loguear en caso de fallo
+                if (refreshFailed)
+                {
+                    await _auditLogRepository.InsertAuditLogAsync(new InsertAuditLogDTO
+                    {
+                        UserId = userId,
+                        Action = "REFRESH_TOKEN_FAILED",
+                        EntityType = "users",
+                        EntityId = userId,
+                        IpAddress = clientIp
+                    });
+                }
             }
         }
         #endregion
@@ -346,6 +458,8 @@ namespace PA_BACKEND.Data.Repositories
             if (string.IsNullOrWhiteSpace(accessToken))
                 throw new ArgumentException("Access token requerido");
 
+            string clientIp = GetClientIpAddress();
+
             try
             {
                 // extrae jti y expiración del jwt
@@ -361,14 +475,13 @@ namespace PA_BACKEND.Data.Repositories
                 using var transaction = await connection.BeginTransactionAsync();
                 try
                 {
-                    var parameters = new DynamicParameters();
-                    parameters.Add("p_user_id", userId, DbType.Int32);
-                    parameters.Add("p_jti", jtiGuid, DbType.Guid);
-                    parameters.Add("p_expires_at", expiresAt.ToUniversalTime(), DbType.DateTime);
-
                     await connection.ExecuteAsync(
                         "select public.fun_logout(@p_user_id, @p_jti, @p_expires_at)",
-                        parameters,
+                        new {
+                            p_user_id = userId,
+                            p_jti = jtiGuid,
+                            p_expires_at = expiresAt.ToUniversalTime()
+                        },
                         transaction
                     );
 
@@ -384,6 +497,16 @@ namespace PA_BACKEND.Data.Repositories
             {
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
+
+            // log de auditoría fuera de la transacción
+            await _auditLogRepository.InsertAuditLogAsync(new InsertAuditLogDTO
+            {
+                UserId = userId,
+                Action = "LOGOUT_SUCCESS",
+                EntityType = "users",
+                EntityId = userId,
+                IpAddress = clientIp
+            });
         }
         #endregion
 
@@ -424,6 +547,8 @@ namespace PA_BACKEND.Data.Repositories
             if (userId <= 0)
                 throw new ArgumentException("ID de usuario inválido");
 
+            string clientIp = GetClientIpAddress();
+
             try
             {
                 using var connection = GetConnection();
@@ -454,6 +579,16 @@ namespace PA_BACKEND.Data.Repositories
             {
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
             }
+
+            // log de auditoría fuera de la transacción
+            await _auditLogRepository.InsertAuditLogAsync(new InsertAuditLogDTO
+            {
+                UserId = userId,
+                Action = "LOGOUT_ALL_SUCCESS",
+                EntityType = "users",
+                EntityId = userId,
+                IpAddress = clientIp
+            });
         }
         #endregion
 
@@ -468,6 +603,8 @@ namespace PA_BACKEND.Data.Repositories
         {
             if (userId <= 0)
                 throw new ArgumentException("ID de usuario inválido");
+
+            string clientIp = GetClientIpAddress();
 
             try
             {
@@ -490,6 +627,18 @@ namespace PA_BACKEND.Data.Repositories
             catch (Exception ex) when (ex is not ArgumentException && ex is not InvalidOperationException)
             {
                 throw new InvalidOperationException(SecureMessages.InternalServerError);
+            }
+            finally
+            {
+                // log de auditoría (lectura de información de sesión)
+                await _auditLogRepository.InsertAuditLogAsync(new InsertAuditLogDTO
+                {
+                    UserId = userId,
+                    Action = "SESSION_INFO_ACCESSED",
+                    EntityType = "users",
+                    EntityId = userId,
+                    IpAddress = clientIp
+                });
             }
         }
         #endregion

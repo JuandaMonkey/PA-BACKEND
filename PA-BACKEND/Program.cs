@@ -8,7 +8,11 @@ var builder = WebApplication.CreateBuilder(args);
 var launchSettings = builder.Configuration.AddJsonFile("Properties/launchSettings.json", optional: true, reloadOnChange: true);
 builder.Configuration.AddEnvironmentVariables();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
 
 // cors configuration - restringir en producción
 builder.Services.AddCors(options =>
@@ -82,6 +86,10 @@ builder.Services.AddScoped<PA_BACKEND.Data.Interface.IAuthRepository, PA_BACKEND
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.ITokenRepository, PA_BACKEND.Data.Repositories.TokenRepository>();
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.ICryptoRepository, PA_BACKEND.Data.Repositories.CryptoRepository>();
 builder.Services.AddScoped<PA_BACKEND.Data.Interface.IGatewayRepository, PA_BACKEND.Data.Repositories.GatewayRepository>();
+builder.Services.AddScoped<PA_BACKEND.Data.Interface.IAuditLogRepository, PA_BACKEND.Data.Repositories.AuditLogRepository>();
+
+// http context accessor para obtener ip del cliente
+builder.Services.AddHttpContextAccessor();
 
 // database configuration
 builder.Services.AddSingleton<PA_BACKEND.Data.PostgreSQLConfiguration>();

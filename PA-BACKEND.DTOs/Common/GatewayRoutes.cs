@@ -25,7 +25,7 @@ namespace PA_BACKEND.DTOs.Common
             {
                 Key = "auth_login",
                 Name = "Autenticación de usuario",
-                RequiresAuth = false,
+                RequiresAuth = false, // false si es publico
                 RequiresDecryption = true
             },
             ["auth_register"] = new RouteDefinition
@@ -46,7 +46,7 @@ namespace PA_BACKEND.DTOs.Common
             {
                 Key = "auth_logout",
                 Name = "Cerrar sesión",
-                RequiresAuth = true,
+                RequiresAuth = true, // true si requiere token de sesión
                 RequiresDecryption = false
             },
             ["auth_logout_all"] = new RouteDefinition
@@ -60,6 +60,13 @@ namespace PA_BACKEND.DTOs.Common
             {
                 Key = "auth_session_info",
                 Name = "Obtener información de sesión",
+                RequiresAuth = true,
+                RequiresDecryption = false
+            },
+            ["audit_logs_get"] = new RouteDefinition
+            {
+                Key = "audit_logs_get",
+                Name = "Consultar logs de auditoría",
                 RequiresAuth = true,
                 RequiresDecryption = false
             }

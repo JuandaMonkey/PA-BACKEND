@@ -1,4 +1,5 @@
 using PA_BACKEND.DTOs.Auth;
+using PA_BACKEND.DTOs.AuditLog;
 // interfaces
 using Microsoft.Extensions.Logging;
 using PA_BACKEND.Data.Interface;
@@ -12,15 +13,18 @@ namespace PA_BACKEND.Data.Repositories
     public class GatewayRepository : IGatewayRepository
     {
         private readonly IAuthRepository _authRepository;
+        private readonly IAuditLogRepository _auditLogRepository;
         private readonly ICryptoRepository _cryptoRepository;
         private readonly ILogger<GatewayRepository> _logger;
 
         public GatewayRepository(
             IAuthRepository authRepository,
+            IAuditLogRepository auditLogRepository,
             ICryptoRepository cryptoRepository,
             ILogger<GatewayRepository> logger)
         {
             _authRepository = authRepository;
+            _auditLogRepository = auditLogRepository;
             _cryptoRepository = cryptoRepository;
             _logger = logger;
         }
@@ -154,6 +158,23 @@ namespace PA_BACKEND.Data.Repositories
                 Phone = _cryptoRepository.Encrypt(sessionInfo.Phone),
                 CreatedAt = _cryptoRepository.Encrypt(sessionInfo.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss"))
             };
+        }
+        #endregion
+
+        /// <summary>
+        /// consulta logs de auditoría con filtros de búsqueda.
+        /// flujo: recibe dto con filtros -> delega a AuditLogRepository -> retorna lista de logs
+        /// </summary>
+        /// <param name="requestDto">dto con filtros de búsqueda</param>
+        /// <param name="cancellationToken">token de cancelación</param>
+        /// <returns>lista de logs de auditoría</returns>
+        #region consultar logs de auditoría
+        public async Task<IEnumerable<ResponseAuditLogDTO>> GetAuditLogsAsync(
+            RequestAuditLogDTO requestDto,
+            CancellationToken cancellationToken = default)
+        {
+            _logger.LogDebug("[Gateway] Processing audit_logs_get for user {UserId}", requestDto.UserId);
+            return await _auditLogRepository.GetAuditLogsAsync(requestDto);
         }
         #endregion
     }

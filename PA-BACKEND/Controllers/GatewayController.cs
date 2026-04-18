@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 // dtos
 using PA_BACKEND.DTOs.Auth;
+using PA_BACKEND.DTOs.AuditLog;
 using PA_BACKEND.DTOs.Common;
 // interfaces
 using PA_BACKEND.Data.Interface;
@@ -154,6 +155,9 @@ namespace PA_BACKEND.Controllers
                 case "auth_session_info":
                     return await HandleAuthSessionInfo();
                     
+                case "audit_logs_get":
+                    return await HandleAuditLogsGet(request.Data);
+                    
                 default:
                     return StatusCode(500, ResponseAPIHelper.Fail(
                         "Configuración de ruta incompleta", 
@@ -286,6 +290,57 @@ namespace PA_BACKEND.Controllers
             
             var result = await _gatewayRepository.AuthSessionInfoAsync(userId);
             return Ok(ResponseAPIHelper.SuccessResult(result, "Información de sesión obtenida"));
+        }
+        #endregion
+
+        /// <summary>
+        /// procesa consulta de logs de auditoría a través del gateway.
+        /// flujo: deserializa dto con filtros -> delega a gateway service -> retorna lista de logs
+        /// </summary>
+        /// <param name="data">json element con filtros de búsqueda</param>
+        /// <returns>lista de logs de auditoría</returns>
+        #region gestion de logs de auditoría
+        private async Task<IActionResult> HandleAuditLogsGet(JsonElement data)
+        {
+            // Debug logging
+            Console.WriteLine($"[DEBUG] HandleAuditLogsGet - Raw data: {data}");
+            
+            // Los datos vienen en texto plano (no encriptados) - deserializar con CamelCase
+            var jsonOptions = new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+            };
+            
+            var requestDto = JsonSerializer.Deserialize<RequestAuditLogDTO>(data, jsonOptions);
+            if (requestDto == null)
+            {
+                Console.WriteLine("[DEBUG] HandleAuditLogsGet - requestDto is null");
+                return BadRequest(ResponseAPIHelper.Fail(
+                    "Datos de búsqueda inválidos",
+                    ErrorCodes.ValidationError));
+            }
+
+            // Debug logging
+            Console.WriteLine($"[DEBUG] HandleAuditLogsGet - Deserialized DTO:");
+            Console.WriteLine($"  Limit: {requestDto.Limit}");
+            Console.WriteLine($"  Offset: {requestDto.Offset}");
+            Console.WriteLine($"  Action: {requestDto.Action}");
+            Console.WriteLine($"  UserId: {requestDto.UserId}");
+            Console.WriteLine($"  IpAddress: {requestDto.IpAddress}");
+            Console.WriteLine($"  DateFrom: {requestDto.DateFrom}");
+            Console.WriteLine($"  DateTo: {requestDto.DateTo}");
+
+            // validar límites
+            if (requestDto.Limit <= 0) requestDto.Limit = 50;
+            if (requestDto.Limit > 100) requestDto.Limit = 100;
+            if (requestDto.Offset < 0) requestDto.Offset = 0;
+
+            var result = await _gatewayRepository.GetAuditLogsAsync(requestDto);
+            
+            // Debug logging
+            Console.WriteLine($"[DEBUG] HandleAuditLogsGet - Result count: {result?.Count() ?? 0}");
+            
+            return Ok(ResponseAPIHelper.SuccessResult(result, "Logs de auditoría consultados correctamente"));
         }
         #endregion
     }

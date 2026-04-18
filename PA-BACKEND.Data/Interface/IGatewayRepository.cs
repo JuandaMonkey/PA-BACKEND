@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PA_BACKEND.DTOs.Auth;
+using PA_BACKEND.DTOs.AuditLog;
 
 namespace PA_BACKEND.Data.Interface
 {
@@ -22,5 +23,8 @@ namespace PA_BACKEND.Data.Interface
 
         // obtiene información de sesión del usuario
         Task<SessionInformationResponseDTO> AuthSessionInfoAsync(int userId, CancellationToken cancellationToken = default);
+
+        // consulta logs de auditoría con filtros
+        Task<IEnumerable<ResponseAuditLogDTO>> GetAuditLogsAsync(RequestAuditLogDTO requestDto, CancellationToken cancellationToken = default);
     }
 }
